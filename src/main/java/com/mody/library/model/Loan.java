@@ -1,0 +1,98 @@
+package com.mody.library.model;
+
+import com.mody.library.enums.LoanStatus;
+import com.mody.library.enums.MemberType;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.Objects;
+import java.util.UUID;
+
+public final class Loan
+{
+    private final UUID id;
+    private final Member member;
+    private final BookCopy bookCopy;
+    private final LocalDate borrowedAt;
+    private final LocalDate dueDate;
+
+    private LocalDate returnedAt;
+    private LoanStatus status;
+
+    private final Clock clock;
+
+    public Loan(Member member, BookCopy bookCopy, LocalDate borrowedAt, LocalDate dueDate, Clock clock)
+    {
+        this.id = UUID.randomUUID();
+        this.member = Objects.requireNonNull(member,"Member can't be null.");
+        this.bookCopy = Objects.requireNonNull(bookCopy,"BookCopy can't be null.");
+        this.borrowedAt = Objects.requireNonNull(borrowedAt,"Borrowed date can't be null.");
+        this.dueDate = Objects.requireNonNull(dueDate,"Due date can't be null.");
+        this.clock = Objects.requireNonNull(clock,"Clock can't be null.");
+
+        if (! dueDate.isAfter(borrowedAt) )
+        {
+            throw new IllegalArgumentException("Due date must be after borrowed date.");
+        }
+
+        this.status = LoanStatus.ACTIVE;
+        this.returnedAt = null;
+    }
+
+    public void returnLoan()
+    {
+        if (status != LoanStatus.ACTIVE)
+        {
+            throw new IllegalStateException("Loan has already been returned.");
+        }
+        returnedAt = LocalDate.now(clock);
+        status = LoanStatus.RETURNED;
+    }
+
+    public boolean isOverdue()
+    {
+        return status == LoanStatus.ACTIVE && LocalDate.now(clock).isAfter(dueDate);
+    }
+
+    @Override
+    public boolean equals(Object o)
+    {
+        if (!(o instanceof Loan loan)) return false;
+        return Objects.equals(id, loan.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public Member getMember() {
+        return member;
+    }
+
+    public BookCopy getBookCopy() {
+        return bookCopy;
+    }
+
+    public LocalDate getBorrowedAt() {
+        return borrowedAt;
+    }
+
+    public LocalDate getDueDate() {
+        return dueDate;
+    }
+
+    public LocalDate getReturnedAt()
+    {
+        return returnedAt;
+    }
+
+    public LoanStatus getStatus()
+    {
+        return status;
+    }
+}
