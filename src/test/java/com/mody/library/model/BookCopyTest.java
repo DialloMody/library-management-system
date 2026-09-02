@@ -186,7 +186,7 @@ public class BookCopyTest
         BookCopy copy = createBookCopy();
         copy.markAsLost();
 
-        InvalidBookCopyStateException e =  assertThrows(InvalidBookCopyStateException.class, () -> copy.returnCopy());
+        InvalidBookCopyStateException e =  assertThrows(InvalidBookCopyStateException.class, copy::returnCopy);
         assertEquals("Book copy cannot be returned when its status is LOST.", e.getMessage());
     }
 
