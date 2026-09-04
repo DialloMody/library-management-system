@@ -120,11 +120,11 @@ public class InMemoryBookCopyRepositoryTest
         BookCopy bookCopy = createBookCopy();
         repository.save(bookCopy);
 
-        Optional<BookCopy> resultat = repository.findAvailableByBookIsbn(bookCopy.getBook().getIsbn());
+        Optional<BookCopy> result = repository.findAvailableByBookIsbn(bookCopy.getBook().getIsbn());
 
-        assertTrue(resultat.isPresent());
-        assertEquals(bookCopy, resultat.get());
-        assertEquals(BookCopyStatus.AVAILABLE, resultat.get().getStatus());
+        assertTrue(result.isPresent());
+        assertEquals(bookCopy, result.get());
+        assertEquals(BookCopyStatus.AVAILABLE, result.get().getStatus());
     }
 
     @Test
