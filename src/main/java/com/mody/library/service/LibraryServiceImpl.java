@@ -79,6 +79,13 @@ public class LibraryServiceImpl implements LibraryService
         Loan loan = loanRepository.findById(loanId)
                 .orElseThrow(() -> new LoanNotFoundException("Loan id not found."));
 
+        if (loan.getStatus() != LoanStatus.ACTIVE)
+        {
+            throw new IllegalStateException(
+                    "Loan has already been returned."
+            );
+        }
+
         loan.getBookCopy().returnCopy();
         loan.returnLoan();
 

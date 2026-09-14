@@ -36,7 +36,8 @@ public class BookCopy {
     @Override
     public boolean equals(Object o)
     {
-        if (!(o instanceof BookCopy copy)) {
+        if (!(o instanceof BookCopy copy))
+        {
             return false;
         }
 
