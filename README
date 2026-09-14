@@ -1,0 +1,30 @@
+Library Management System
+
+A Java project designed to practice object-oriented programming,
+SOLID principles, design patterns, repository abstractions,
+domain modeling, and unit testing.
+
+Current features:
+- Manage books and book copies
+- Manage library members
+- Borrow books
+- Return books
+- Reserve books
+- Cancel reservations
+- Track loan and reservation state
+- In-memory repositories
+- Custom exceptions
+- Borrowing policy abstraction
+- Unit tests with JUnit 5
+
+Technologies:
+- Java 25
+- Maven
+- JUnit 5
+
+Architecture:
+- Domain model
+- Repository interfaces
+- In-memory repository implementations
+- Service layer
+- Business policies
