@@ -24,11 +24,11 @@ public final class Loan
     public Loan(Member member, BookCopy bookCopy, LocalDate borrowedAt, LocalDate dueDate, Clock clock)
     {
         this.id = UUID.randomUUID();
-        this.member = Objects.requireNonNull(member,"Member can't be null.");
-        this.bookCopy = Objects.requireNonNull(bookCopy,"BookCopy can't be null.");
-        this.borrowedAt = Objects.requireNonNull(borrowedAt,"Borrowed date can't be null.");
-        this.dueDate = Objects.requireNonNull(dueDate,"Due date can't be null.");
-        this.clock = Objects.requireNonNull(clock,"Clock can't be null.");
+        this.member = Objects.requireNonNull(member,"Member cannot be null.");
+        this.bookCopy = Objects.requireNonNull(bookCopy,"Book copy cannot be null.");
+        this.borrowedAt = Objects.requireNonNull(borrowedAt,"Borrowed date cannot be null.");
+        this.dueDate = Objects.requireNonNull(dueDate,"Due date cannot be null.");
+        this.clock = Objects.requireNonNull(clock,"Clock cannot be null.");
 
         if (! dueDate.isAfter(borrowedAt) )
         {

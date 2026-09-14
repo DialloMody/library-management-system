@@ -1,0 +1,122 @@
+package com.mody.library.service;
+
+import com.mody.library.enums.LoanStatus;
+import com.mody.library.enums.ReservationStatus;
+import com.mody.library.exception.*;
+import com.mody.library.model.*;
+import com.mody.library.policy.BorrowingPolicy;
+import com.mody.library.repository.*;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.Objects;
+import java.util.UUID;
+
+public class LibraryServiceImpl implements LibraryService
+{
+    private final MemberRepository memberRepository;
+    private final BookCopyRepository bookCopyRepository;
+    private final BookRepository bookRepository;
+    private final ReservationRepository reservationRepository;
+    private final LoanRepository loanRepository;
+    private final BorrowingPolicy borrowingPolicy;
+    private final Clock clock;
+
+    public LibraryServiceImpl(
+            MemberRepository memberRepository,
+            BookCopyRepository bookCopyRepository,
+            BookRepository bookRepository,
+            ReservationRepository reservationRepository,
+            LoanRepository loanRepository,
+            BorrowingPolicy borrowingPolicy,
+            Clock clock)
+    {
+        this.memberRepository = memberRepository;
+        this.bookCopyRepository = bookCopyRepository;
+        this.bookRepository = bookRepository;
+        this.reservationRepository = reservationRepository;
+        this.loanRepository = loanRepository;
+        this.borrowingPolicy = borrowingPolicy;
+        this.clock = clock;
+    }
+
+    @Override
+    public Loan borrowBook(UUID memberId, String isbn)
+    {
+        Objects.requireNonNull(memberId, "Member id cannot be null.");
+        Objects.requireNonNull(isbn, "ISBN cannot be null.");
+
+        if (isbn.isBlank()) { throw new IllegalArgumentException("ISBN cannot be blank."); }
+
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new MemberNotFoundException("Member not found."));
+
+        BookCopy bookCopy = bookCopyRepository.findAvailableByBookIsbn(isbn)
+                .orElseThrow(() -> new BookNotAvailableException("Book is not available."));
+
+        if (!borrowingPolicy.canBorrow(member, bookCopy))
+        {
+            throw new BookCannotBeBorrowedException("Book copy cannot be borrowed.");
+        }
+
+        bookCopy.borrow();
+
+        LocalDate borrowedAt = LocalDate.now(clock);
+        LocalDate dueDate = borrowedAt.plusDays(14);
+
+        Loan loan = new Loan(member, bookCopy, borrowedAt, dueDate, clock);
+
+        loanRepository.save(loan);
+
+        return loan;
+    }
+
+    @Override
+    public void returnBook(UUID loanId)
+    {
+        Objects.requireNonNull(loanId, "Loan id cannot be null.");
+
+        Loan loan = loanRepository.findById(loanId)
+                .orElseThrow(() -> new LoanNotFoundException("Loan id not found."));
+
+        loan.getBookCopy().returnCopy();
+        loan.returnLoan();
+
+        loanRepository.save(loan);
+    }
+
+    @Override
+    public Reservation reserveBook(UUID memberId, String isbn)
+    {
+        Objects.requireNonNull(memberId, "Member id cannot be null.");
+        Objects.requireNonNull(isbn, "ISBN cannot be null.");
+        if (isbn.isBlank()) { throw new IllegalArgumentException("ISBN cannot be blank."); }
+
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() ->  new MemberNotFoundException("Member not found."));
+
+        Book book = bookRepository.findByIsbn(isbn)
+                .orElseThrow(() -> new BookNotFoundException("Book not found."));
+
+        LocalDate reservedAt = LocalDate.now(clock);
+
+        Reservation reservation = new Reservation(member, book, reservedAt, clock);
+        reservationRepository.save(reservation);
+
+        return reservation;
+    }
+
+    @Override
+    public void cancelReservation(UUID reservationId)
+    {
+        Objects.requireNonNull(
+                reservationId,
+                "Reservation id cannot be null.");
+
+        Reservation reservation = reservationRepository.findById(reservationId)
+                .orElseThrow(() ->  new ReservationNotFoundException("Reservation not found."));
+
+        reservation.cancel();
+        reservationRepository.save(reservation);
+    }
+}

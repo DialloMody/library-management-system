@@ -1,0 +1,427 @@
+package com.mody.library.libraryService;
+
+import com.mody.library.enums.BookCopyStatus;
+import com.mody.library.enums.LoanStatus;
+import com.mody.library.enums.MemberType;
+import com.mody.library.enums.ReservationStatus;
+import com.mody.library.exception.*;
+import com.mody.library.model.*;
+import com.mody.library.policy.BorrowingPolicy;
+import com.mody.library.policy.StandardBorrowingPolicy;
+import com.mody.library.repository.*;
+import com.mody.library.service.LibraryService;
+import com.mody.library.service.LibraryServiceImpl;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.*;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+public class LibraryServiceImplTest
+{
+    private LibraryService libraryService;
+
+    private  MemberRepository memberRepository;
+    private  BookCopyRepository bookCopyRepository;
+    private  BookRepository bookRepository;
+    private  ReservationRepository reservationRepository;
+    private  LoanRepository loanRepository;
+    private  BorrowingPolicy borrowingPolicy;
+
+    private Clock clock;
+
+    @BeforeEach
+    void setUp()
+    {
+        memberRepository = new InMemoryMemberRepository();
+        bookRepository = new InMemoryBookRepository();
+        bookCopyRepository = new InMemoryBookCopyRepository();
+        reservationRepository = new InMemoryReservationRepository();
+        loanRepository = new InMemoryLoanRepository();
+        borrowingPolicy =  new StandardBorrowingPolicy();
+
+        clock = Clock.fixed(
+                Instant.parse("2026-09-08T10:00:00Z"),
+                ZoneOffset.UTC
+        );
+
+        libraryService = new LibraryServiceImpl(
+                memberRepository,
+                bookCopyRepository,
+                bookRepository,
+                reservationRepository,
+                loanRepository,
+                borrowingPolicy,
+                clock);
+    }
+
+    @Test
+    void shouldBorrowBookSuccessfully()
+    {
+        Member member = new Member(
+                "john smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        BookCopy bookCopy = new BookCopy(book);
+
+        memberRepository.save(member);
+        bookCopyRepository.save(bookCopy);
+
+        Loan loan = libraryService.borrowBook(
+                member.getId(),
+                book.getIsbn());
+
+        assertEquals(member.getId(),  loan.getMember().getId() );
+        assertEquals(bookCopy.getId(),  loan.getBookCopy().getId());
+        assertEquals(BookCopyStatus.BORROWED, bookCopy.getStatus());
+        assertEquals(LocalDate.now(clock), loan.getBorrowedAt());
+        assertEquals(
+                loan.getBorrowedAt().plusDays(14),
+                loan.getDueDate()
+        );
+
+        Optional<Loan> result = loanRepository.findById( loan.getId() );
+        assertTrue(result.isPresent());
+        assertEquals( loan, result.get() );
+    }
+
+    @Test
+    void shouldThrowWhenMemberDoesNotExist()
+    {
+        UUID memberId = UUID.randomUUID();
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        MemberNotFoundException e = assertThrows(
+                MemberNotFoundException.class,
+                () -> libraryService.borrowBook(memberId, book.getIsbn())
+        );
+
+        assertEquals("Member not found.", e.getMessage());
+    }
+
+    @Test
+    void shouldThrowWhenBookIsNotAvailable()
+    {
+        String isbn = "00000000000";
+
+        Member member = new Member(
+                "john smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        memberRepository.save(member);
+
+        BookNotAvailableException e = assertThrows(
+                BookNotAvailableException.class,
+                () -> libraryService.borrowBook(member.getId(), isbn)
+        );
+
+        assertEquals("Book is not available.", e.getMessage());
+    }
+
+    @Test
+    void shouldRejectNullMemberId()
+    {
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        NullPointerException e = assertThrows(NullPointerException.class,
+                () -> libraryService.borrowBook(null, book.getIsbn()));
+
+        assertEquals("Member id cannot be null.", e.getMessage());
+    }
+
+    @Test
+    void shouldRejectNullIsbn()
+    {
+        Member member = new Member(
+                "john smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        NullPointerException e = assertThrows(NullPointerException.class,
+                () ->  libraryService.borrowBook(member.getId(), null));
+        assertEquals("ISBN cannot be null.", e.getMessage());
+    }
+
+    @Test
+    void shouldRejectBlankIsbn()
+    {
+        Member member = new Member(
+                "john smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        IllegalArgumentException e = assertThrows(
+                IllegalArgumentException.class,
+                () -> libraryService.borrowBook(member.getId(), "   ")
+        );
+
+        assertEquals("ISBN cannot be blank.", e.getMessage());
+    }
+
+    @Test
+    void shouldReturnBookSuccessfully()
+    {
+        Member member = new Member(
+                "john smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        BookCopy bookCopy = new BookCopy(book);
+        bookCopy.borrow();
+
+        LocalDate borrowedAt = LocalDate.now(clock);
+        LocalDate dueDate = borrowedAt.plusDays(14);
+
+        Loan loan = new Loan(
+                member,
+                bookCopy,
+                borrowedAt,
+                dueDate,
+                clock
+        );
+
+        loanRepository.save(loan);
+
+        libraryService.returnBook(loan.getId());
+
+        assertEquals(BookCopyStatus.AVAILABLE, bookCopy.getStatus());
+        assertEquals(LoanStatus.RETURNED, loan.getStatus());
+        assertEquals(LocalDate.now(clock), loan.getReturnedAt());
+
+        Optional<Loan> result = loanRepository.findById(loan.getId());
+
+        assertTrue(result.isPresent());
+        assertEquals(loan, result.get());
+    }
+
+    @Test
+    void shouldThrowWhenLoanDoesNotExist()
+    {
+        UUID loanId = UUID.randomUUID();
+
+        LoanNotFoundException e = assertThrows(
+                LoanNotFoundException.class,
+                () -> libraryService.returnBook(loanId));
+
+        assertEquals("Loan id not found.", e.getMessage());
+    }
+
+    @Test
+    void shouldRejectNullLoanId()
+    {
+        NullPointerException e = assertThrows(NullPointerException.class,
+                () -> libraryService.returnBook(null));
+        assertEquals("Loan id cannot be null.", e.getMessage());
+    }
+
+    @Test
+    void shouldThrowWhenLoanIsAlreadyReturned()
+    {
+        Member member = new Member(
+                "john smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        BookCopy bookCopy = new BookCopy(book);
+        bookCopy.borrow();
+
+        LocalDate borrowedAt = LocalDate.now(clock);
+        LocalDate dueDate = borrowedAt.plusDays(14);
+
+        Loan loan = new Loan(
+                member,
+                bookCopy,
+                borrowedAt,
+                dueDate,
+                clock
+        );
+        loanRepository.save(loan);
+
+        libraryService.returnBook(loan.getId());
+
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> libraryService.returnBook(loan.getId()));
+        assertEquals("Loan has already been returned.", e.getMessage());
+
+    }
+
+    @Test
+    void shouldReserveBookSuccessfully()
+    {
+        Member member = new Member(
+                "john smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        memberRepository.save(member);
+        bookRepository.save(book);
+
+        Reservation reservation = libraryService.reserveBook(member.getId(), book.getIsbn());
+
+        assertEquals(member.getId(), reservation.getMember().getId());
+        assertEquals(book.getIsbn(), reservation.getBook().getIsbn());
+        assertEquals(LocalDate.now(clock), reservation.getReservedAt());
+        assertEquals(ReservationStatus.ACTIVE, reservation.getStatus());
+
+        Optional<Reservation> result = reservationRepository.findById(reservation.getId());
+
+        assertTrue(result.isPresent());
+        assertEquals(reservation, result.get());
+
+    }
+
+    @Test
+    void shouldThrowWhenBookDoesNotExist()
+    {
+        String isbn = UUID.randomUUID().toString();
+
+        Member member = new Member(
+                "john smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        memberRepository.save(member);
+
+        BookNotFoundException e = assertThrows(BookNotFoundException.class,
+                () -> libraryService.reserveBook(member.getId(), isbn));
+
+        assertEquals("Book not found.", e.getMessage());
+    }
+
+    @Test
+    void shouldCancelReservationSuccessfully()
+    {
+        Member member = new Member(
+                "john smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+        Reservation reservation = new Reservation(
+                member,
+                book,
+                LocalDate.now(clock),
+                clock
+        );
+
+        reservationRepository.save(reservation);
+
+        libraryService.cancelReservation(reservation.getId());
+
+        assertEquals(ReservationStatus.CANCELLED, reservation.getStatus());
+        assertEquals(LocalDate.now(clock), reservation.getCancelledAt());
+
+        Optional<Reservation> result = reservationRepository.findById(reservation.getId());
+        assertTrue(result.isPresent());
+        assertEquals(reservation, result.get());
+    }
+
+    @Test
+    void shouldThrowWhenReservationDoesNotExist()
+    {
+        UUID uuid = UUID.randomUUID();
+
+        ReservationNotFoundException e = assertThrows(ReservationNotFoundException.class,
+                ()  -> libraryService.cancelReservation(uuid));
+        assertEquals("Reservation not found.", e.getMessage());
+    }
+
+    @Test
+    void shouldRejectNullReservationId()
+    {
+        NullPointerException e = assertThrows(NullPointerException.class,
+                () -> libraryService.cancelReservation(null));
+        assertEquals("Reservation id cannot be null.", e.getMessage());
+    }
+
+    @Test
+    void shouldThrowWhenReservationIsAlreadyCancelled()
+    {
+        Member member = new Member(
+                "john smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        Reservation reservation = new Reservation(
+                member,
+                book,
+                LocalDate.now(clock),
+                clock
+        );
+
+        reservationRepository.save(reservation);
+
+        libraryService.cancelReservation(reservation.getId());
+
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> libraryService.cancelReservation(reservation.getId()));
+        assertEquals("Reservation can't be cancelled when its status is CANCELLED.", e.getMessage());
+    }
+
+}

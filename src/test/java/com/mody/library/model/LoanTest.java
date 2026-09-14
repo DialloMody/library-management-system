@@ -177,7 +177,7 @@ public class LoanTest
                 LocalDate.of(2026,8,27),
                 null
         ));
-        assertEquals("Clock can't be null.", e.getMessage());
+        assertEquals("Clock cannot be null.", e.getMessage());
 
     }
 
