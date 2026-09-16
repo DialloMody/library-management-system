@@ -66,6 +66,7 @@ public class LibraryServiceImplTest
                 "john@example.com",
                 MemberType.STANDARD
         );
+        memberRepository.save(member);
 
         Book book = new Book(
                 "9780134685991",
@@ -76,7 +77,6 @@ public class LibraryServiceImplTest
 
         BookCopy bookCopy = new BookCopy(book);
 
-        memberRepository.save(member);
         bookCopyRepository.save(bookCopy);
 
         Loan loan = libraryService.borrowBook(

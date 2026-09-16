@@ -6,12 +6,14 @@ import com.mody.library.exception.*;
 import com.mody.library.model.*;
 import com.mody.library.policy.BorrowingPolicy;
 import com.mody.library.repository.*;
+import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Objects;
 import java.util.UUID;
 
+@Service
 public class LibraryServiceImpl implements LibraryService
 {
     private final MemberRepository memberRepository;
