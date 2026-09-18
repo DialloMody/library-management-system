@@ -3,6 +3,8 @@ package com.mody.library.model;
 import com.mody.library.enums.MemberType;
 import org.junit.jupiter.api.Test;
 
+import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 public class MemberTest
@@ -10,7 +12,8 @@ public class MemberTest
     @Test
     void shouldCreateMember()
     {
-        Member member = new Member(
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
                 "John Smith",
                     "john@example.com",
                 MemberType.STANDARD
@@ -25,13 +28,15 @@ public class MemberTest
     @Test
     void shouldGenerateDifferentIdsForDifferentMembers()
     {
-        Member member1 = new Member(
+        Member member1 = Member.reconstitute(
+                UUID.randomUUID(),
                 "john smith",
                 "john@example.com",
                 MemberType.STANDARD
         );
 
-        Member member2 = new Member(
+        Member member2 = Member.reconstitute(
+                UUID.randomUUID(),
                 "jane smith",
                 "jane@example.com",
                 MemberType.STANDARD

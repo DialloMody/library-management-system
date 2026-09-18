@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -29,7 +30,7 @@ public class ReservationTest
     void shouldCreateReservation()
     {
         Book book = new Book("9780134685991","Effective Java", "Joshua Bloch", 2018);
-        Member member = new Member("john smith","john@example.com", MemberType.STANDARD);
+        Member member = Member.reconstitute( UUID.randomUUID(),"john smith","john@example.com", MemberType.STANDARD);
         Reservation reservation = new Reservation(
                 member,
                 book,
@@ -281,7 +282,7 @@ public class ReservationTest
 
     private Member createMember()
     {
-        return new Member("john smith","john@example.com", MemberType.STANDARD);
+        return Member.reconstitute(UUID.randomUUID(),"john smith","john@example.com", MemberType.STANDARD);
     }
 
 }

@@ -224,7 +224,8 @@ public class InMemoryLoanRepositoryTest
 
     private Member createMember()
     {
-        return new Member(
+        return Member.reconstitute(
+                UUID.randomUUID(),
             "john smith",
             "john@example.com",
             MemberType.STANDARD

@@ -1,4 +1,4 @@
-package com.mody.library.repository;
+package com.mody.library.jpaTest;
 
 import com.mody.library.model.Book;
 import com.mody.library.persistence.objectmapper.BookMapper;

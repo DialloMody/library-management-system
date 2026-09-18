@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.*;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -35,7 +36,8 @@ public class LoanTest
 
         BookCopy bookCopy = new BookCopy(book);
 
-        Member member = new Member(
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
                 "john smith",
                 "john@example.com",
                 MemberType.STANDARD
@@ -199,7 +201,8 @@ public class LoanTest
 
     private Member createMember()
     {
-        return new Member(
+        return Member.reconstitute(
+                UUID.randomUUID(),
                 "john smith",
                 "john@example.com",
                 MemberType.STANDARD

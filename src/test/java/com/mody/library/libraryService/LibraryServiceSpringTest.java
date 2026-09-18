@@ -13,8 +13,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(classes = LibraryApplication.class)
 class LibraryServiceSpringTest
@@ -40,7 +42,8 @@ class LibraryServiceSpringTest
     @Test
     void shouldBorrowBookUsingJpaBookRepository()
     {
-        Member member = new Member(
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
                 "John Doe",
                 "john@example.com",
                 MemberType.STANDARD
@@ -69,4 +72,25 @@ class LibraryServiceSpringTest
         assertEquals(copy.getId(), loan.getBookCopy().getId());
         assertEquals(BookCopyStatus.BORROWED, copy.getStatus());
     }
+
+    @Test
+    void shouldLoadMemberUsingJpaMemberRepository()
+    {
+        Member member = new Member(
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        memberRepository.save(member);
+
+        Optional<Member> loadedMember = memberRepository.findById(member.getId());
+
+        assertTrue(loadedMember.isPresent());
+        assertEquals(member.getId(), loadedMember.get().getId());
+        assertEquals(member.getName(), loadedMember.get().getName());
+        assertEquals(member.getEmail(), loadedMember.get().getEmail());
+        assertEquals(member.getType(), loadedMember.get().getType());
+    }
+
 }

@@ -1,6 +1,7 @@
 package com.mody.library.repository;
 
 import com.mody.library.model.Member;
+import org.springframework.stereotype.Component;
 
 import java.util.*;
 

@@ -61,7 +61,8 @@ public class LibraryServiceImplTest
     @Test
     void shouldBorrowBookSuccessfully()
     {
-        Member member = new Member(
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
                 "john smith",
                 "john@example.com",
                 MemberType.STANDARD
@@ -122,7 +123,8 @@ public class LibraryServiceImplTest
     {
         String isbn = "00000000000";
 
-        Member member = new Member(
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
                 "john smith",
                 "john@example.com",
                 MemberType.STANDARD
@@ -157,7 +159,8 @@ public class LibraryServiceImplTest
     @Test
     void shouldRejectNullIsbn()
     {
-        Member member = new Member(
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
                 "john smith",
                 "john@example.com",
                 MemberType.STANDARD
@@ -171,7 +174,8 @@ public class LibraryServiceImplTest
     @Test
     void shouldRejectBlankIsbn()
     {
-        Member member = new Member(
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
                 "john smith",
                 "john@example.com",
                 MemberType.STANDARD
@@ -188,7 +192,8 @@ public class LibraryServiceImplTest
     @Test
     void shouldReturnBookSuccessfully()
     {
-        Member member = new Member(
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
                 "john smith",
                 "john@example.com",
                 MemberType.STANDARD
@@ -252,7 +257,8 @@ public class LibraryServiceImplTest
     @Test
     void shouldThrowWhenLoanIsAlreadyReturned()
     {
-        Member member = new Member(
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
                 "john smith",
                 "john@example.com",
                 MemberType.STANDARD
@@ -291,7 +297,8 @@ public class LibraryServiceImplTest
     @Test
     void shouldReserveBookSuccessfully()
     {
-        Member member = new Member(
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
                 "john smith",
                 "john@example.com",
                 MemberType.STANDARD
@@ -326,7 +333,8 @@ public class LibraryServiceImplTest
     {
         String isbn = UUID.randomUUID().toString();
 
-        Member member = new Member(
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
                 "john smith",
                 "john@example.com",
                 MemberType.STANDARD
@@ -343,7 +351,8 @@ public class LibraryServiceImplTest
     @Test
     void shouldCancelReservationSuccessfully()
     {
-        Member member = new Member(
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
                 "john smith",
                 "john@example.com",
                 MemberType.STANDARD
@@ -395,7 +404,8 @@ public class LibraryServiceImplTest
     @Test
     void shouldThrowWhenReservationIsAlreadyCancelled()
     {
-        Member member = new Member(
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
                 "john smith",
                 "john@example.com",
                 MemberType.STANDARD

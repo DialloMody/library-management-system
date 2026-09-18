@@ -6,6 +6,8 @@ import com.mody.library.model.BookCopy;
 import com.mody.library.model.Member;
 import org.junit.jupiter.api.Test;
 
+import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 public class BorrowingPolicyTest
@@ -65,7 +67,8 @@ public class BorrowingPolicyTest
 
     private Member createMember()
     {
-        return new Member(
+        return Member.reconstitute(
+                UUID.randomUUID(),
             "john smith",
                 "john@example.com",
                 MemberType.STANDARD

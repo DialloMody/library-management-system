@@ -35,6 +35,43 @@ public class Member
         this.type = type;
     }
 
+
+    private Member(
+            UUID id,
+            String name,
+            String email,
+            MemberType type)
+    {
+        Objects.requireNonNull(id, "Member id cannot be null.");
+        Objects.requireNonNull(name, "Name cannot be null.");
+        Objects.requireNonNull(email, "Email cannot be null.");
+        Objects.requireNonNull(type, "Member type cannot be null.");
+
+        if (name.isBlank())
+        {
+            throw new IllegalArgumentException("Name cannot be blank.");
+        }
+
+        if (email.isBlank())
+        {
+            throw new IllegalArgumentException("Email cannot be blank.");
+        }
+
+        this.id = id;
+        this.name = name;
+        this.email = email;
+        this.type = type;
+    }
+
+    public static Member reconstitute(
+            UUID id,
+            String name,
+            String email,
+            MemberType type)
+    {
+        return new Member(id, name, email, type);
+    }
+
     public UUID getId()
     {
         return id;

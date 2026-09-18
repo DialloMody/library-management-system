@@ -54,13 +54,15 @@ public class InMemoryMemberRepositoryTest
     @Test
     void shouldReturnAllMembers()
     {
-        Member member1 = new Member(
+        Member member1 = Member.reconstitute(
+                UUID.randomUUID(),
                 "Jane Smith",
                 "jane@example.com",
                 MemberType.STANDARD
         );
 
-        Member member2 = new Member(
+        Member member2 = Member.reconstitute(
+                UUID.randomUUID(),
                 "John Smith",
                 "john@example.com",
                 MemberType.STANDARD
@@ -123,7 +125,8 @@ public class InMemoryMemberRepositoryTest
 
     private Member createMember()
     {
-        return new Member(
+        return Member.reconstitute(
+                UUID.randomUUID(),
                 "john smith",
                 "john@example.com",
                 MemberType.STANDARD

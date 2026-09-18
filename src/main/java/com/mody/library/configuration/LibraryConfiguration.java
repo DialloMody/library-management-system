@@ -12,11 +12,6 @@ import java.time.Clock;
 public class LibraryConfiguration
 {
     @Bean
-    public MemberRepository memberRepository()
-    {
-        return new InMemoryMemberRepository();
-    }
-    @Bean
     public ReservationRepository reservationRepository()
     {
         return new InMemoryReservationRepository();
