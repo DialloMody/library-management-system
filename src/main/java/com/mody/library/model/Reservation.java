@@ -49,6 +49,19 @@ public class Reservation
         this.cancelledAt = null;
     }
 
+    private  Reservation(UUID id, Member member, Book book, LocalDate reservedAt,
+                         ReservationStatus status, LocalDate cancelledAt, Clock clock)
+    {
+        this.id = Objects.requireNonNull(id, "Reservation id cannot be null.");
+        this.member = Objects.requireNonNull(member, "Member cannot be null.");
+        this.book = Objects.requireNonNull(book, "Book cannot be null.");
+        this.reservedAt = Objects.requireNonNull(reservedAt, "Reserved date cannot be null.");
+        this.status = Objects.requireNonNull(status, "Reservation status cannot be null.");
+        this.cancelledAt = cancelledAt;
+        this.clock = Objects.requireNonNull(clock, "Clock cannot be null.");
+
+    }
+
     public void cancel()
     {
         if (status != ReservationStatus.ACTIVE)
@@ -104,6 +117,26 @@ public class Reservation
     public LocalDate getCancelledAt()
     {
         return cancelledAt;
+    }
+
+    public static Reservation reconstruct(
+            UUID id,
+            Member member,
+            Book book,
+            LocalDate reservedAt,
+            ReservationStatus status,
+            LocalDate cancelledAt,
+            Clock clock)
+    {
+        return new Reservation(
+                id,
+                member,
+                book,
+                reservedAt,
+                status,
+                cancelledAt,
+                clock
+        );
     }
 }
 

@@ -2,6 +2,7 @@ package com.mody.library.model;
 
 import com.mody.library.enums.LoanStatus;
 import com.mody.library.enums.MemberType;
+import org.springframework.cglib.core.Local;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -37,6 +38,32 @@ public final class Loan
 
         this.status = LoanStatus.ACTIVE;
         this.returnedAt = null;
+    }
+
+    private Loan(
+            UUID id,
+            Member member,
+            BookCopy bookCopy,
+            LocalDate borrowedAt,
+            LocalDate dueDate,
+            LocalDate returnedAt,
+            LoanStatus status,
+            Clock clock)
+    {
+        this.id = Objects.requireNonNull(id, "Loan id cannot be null.");
+        this.member = Objects.requireNonNull(member, "Member cannot be null.");
+        this.bookCopy = Objects.requireNonNull(bookCopy, "Book copy cannot be null.");
+        this.borrowedAt = Objects.requireNonNull(borrowedAt, "Borrowed date cannot be null.");
+        this.dueDate = Objects.requireNonNull(dueDate, "Due date cannot be null.");
+        this.status = Objects.requireNonNull(status, "Loan status cannot be null.");
+        this.clock = Objects.requireNonNull(clock, "Clock cannot be null.");
+
+        if (!dueDate.isAfter(borrowedAt))
+        {
+            throw new IllegalArgumentException("Due date must be after borrowed date.");
+        }
+
+        this.returnedAt = returnedAt;
     }
 
     public void returnLoan()
@@ -94,5 +121,23 @@ public final class Loan
     public LoanStatus getStatus()
     {
         return status;
+    }
+
+    public Clock getClock() {
+        return clock;
+    }
+
+    public static Loan reconstruct(
+            UUID id,
+            Member member,
+            BookCopy bookCopy,
+            LocalDate borrowedAt,
+            LocalDate dueDate,
+            LocalDate returnedAt,
+            LoanStatus status,
+            Clock clock
+    )
+    {
+        return new Loan(id, member, bookCopy, borrowedAt, dueDate, returnedAt, status, clock);
     }
 }

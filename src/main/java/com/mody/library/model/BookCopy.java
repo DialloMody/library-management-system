@@ -21,6 +21,13 @@ public class BookCopy {
         this.status = BookCopyStatus.AVAILABLE;
     }
 
+    private BookCopy(UUID id, Book book, BookCopyStatus status)
+    {
+        this.id = id;
+        this.book = book;
+        this.status = status;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -89,4 +96,10 @@ public class BookCopy {
 
         status = BookCopyStatus.LOST;
     }
+
+    public static BookCopy reconstruct(UUID id, Book book, BookCopyStatus status)
+    {
+        return new BookCopy(id,book,status);
+    }
+
 }

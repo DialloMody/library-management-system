@@ -1,6 +1,7 @@
-package com.mody.library.model;
+package com.mody.library.libraryService.persistence.mapper;
 
 import com.mody.library.enums.MemberType;
+import com.mody.library.model.Member;
 import com.mody.library.persistence.entity.MemberEntity;
 import com.mody.library.persistence.objectmapper.MemberMapper;
 import org.junit.jupiter.api.Test;

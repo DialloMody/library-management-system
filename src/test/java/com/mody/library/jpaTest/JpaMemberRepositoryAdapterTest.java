@@ -4,6 +4,7 @@ import com.mody.library.enums.MemberType;
 import com.mody.library.model.Member;
 import com.mody.library.persistence.entity.MemberEntity;
 import com.mody.library.persistence.objectmapper.MemberMapper;
+import com.mody.library.persistence.repository.LoanJpaRepository;
 import com.mody.library.persistence.repository.MemberJpaRepository;
 import com.mody.library.persistence.repositoryadapter.JpaMemberRepositoryAdapter;
 import com.mody.library.repository.InMemoryMemberRepository;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.annotation.DirtiesContext;
 
 import java.util.List;
 import java.util.Optional;
@@ -21,8 +23,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 public class JpaMemberRepositoryAdapterTest
 {
+    @Autowired
+    private LoanJpaRepository loanJpaRepository;
+
     @Autowired
     private MemberJpaRepository memberJpaRepository;
 
@@ -34,6 +40,7 @@ public class JpaMemberRepositoryAdapterTest
     @BeforeEach
     void setUp()
     {
+        loanJpaRepository.deleteAll();
         memberRepository = new  JpaMemberRepositoryAdapter(memberJpaRepository, memberMapper);
         memberJpaRepository.deleteAll();
     }
