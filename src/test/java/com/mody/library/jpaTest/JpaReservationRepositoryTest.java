@@ -38,6 +38,9 @@ public class JpaReservationRepositoryTest
     @Autowired
     private ReservationJpaRepository reservationJpaRepository;
 
+    @Autowired
+    private LoanJpaRepository loanJpaRepository;
+
     private BookCopyRepository bookCopyRepository;
 
     @Autowired
@@ -75,16 +78,19 @@ public class JpaReservationRepositoryTest
         bookRepository = new JpaBookRepositoryAdapter(bookJpaRepository, bookMapper);
         memberRepository = new JpaMemberRepositoryAdapter(memberJpaRepository, memberMapper);
 
-        reservationJpaRepository.deleteAllInBatch();
+        reservationJpaRepository.deleteAll();
         reservationJpaRepository.flush();
 
-        bookCopyJpaRepository.deleteAllInBatch();
+        loanJpaRepository.deleteAll();
+        loanJpaRepository.flush();
+
+        bookCopyJpaRepository.deleteAll();
         bookCopyJpaRepository.flush();
 
-        memberJpaRepository.deleteAllInBatch();
+        memberJpaRepository.deleteAll();
         memberJpaRepository.flush();
 
-        bookJpaRepository.deleteAllInBatch();
+        bookJpaRepository.deleteAll();
         bookJpaRepository.flush();
 
         clock = Clock.fixed(

@@ -434,4 +434,109 @@ public class LibraryServiceImplTest
         assertEquals("Reservation can't be cancelled when its status is CANCELLED.", e.getMessage());
     }
 
+    @Test
+    void shouldBorrowBookUsingJpaBookRepository()
+    {
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        memberRepository.save(member);
+
+        Book book = new Book(
+                "978-0747532699",
+                "Harry Potter and the Philosopher's Stone",
+                "J.K. Rowling",
+                1997
+        );
+
+        bookRepository.save(book);
+
+        BookCopy bookCopy = new BookCopy(book);
+        bookCopyRepository.save(bookCopy);
+
+        Loan loan = libraryService.borrowBook(
+                member.getId(),
+                book.getIsbn()
+        );
+
+        libraryService.returnBook(loan.getId());
+
+        Loan loadedLoan = loanRepository.findById(loan.getId()).orElseThrow();
+
+        BookCopy loadedCopy = bookCopyRepository.findById(bookCopy.getId()).orElseThrow();
+
+        assertEquals(LoanStatus.RETURNED, loadedLoan.getStatus());
+        assertEquals(BookCopyStatus.AVAILABLE, loadedCopy.getStatus());
+    }
+
+    @Test
+    void shouldReserveBookUsingJpaRepositories()
+    {
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+        memberRepository.save(member);
+
+        Book book = new Book(
+                "978-0747532699",
+                "Harry Potter and the Philosopher's Stone",
+                "J.K. Rowling",
+                1997
+        );
+        bookRepository.save(book);
+
+        Reservation reservation = libraryService.reserveBook(
+                member.getId(),
+                book.getIsbn()
+        );
+
+        Reservation loadedReservation = reservationRepository.findById(reservation.getId()).orElseThrow();
+
+        assertEquals(reservation.getId(), loadedReservation.getId());
+        assertEquals(member.getId(), loadedReservation.getMember().getId());
+        assertEquals(book.getIsbn(), loadedReservation.getBook().getIsbn());
+        assertEquals(ReservationStatus.ACTIVE, loadedReservation.getStatus());
+        assertEquals(reservation.getBook().getIsbn(), loadedReservation.getBook().getIsbn());
+        assertNull(reservation.getCancelledAt());
+    }
+
+    @Test
+    void shouldCancelReservationUsingJpaRepositories()
+    {
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
+                "john smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+        memberRepository.save(member);
+
+        Book book = new Book(
+                "978-0747532699",
+                "Harry Potter and the Philosopher's Stone",
+                "J.K. Rowling",
+                1997
+        );
+        bookRepository.save(book);
+
+        Reservation reservation = libraryService.reserveBook(
+                member.getId(),
+                book.getIsbn()
+        );
+
+        libraryService.cancelReservation(reservation.getId());
+
+        Reservation loadedReservation = reservationRepository.findById(reservation.getId()).orElseThrow();
+
+        assertEquals(ReservationStatus.CANCELLED, loadedReservation.getStatus());
+        assertNotNull(loadedReservation.getCancelledAt());
+    }
+
 }

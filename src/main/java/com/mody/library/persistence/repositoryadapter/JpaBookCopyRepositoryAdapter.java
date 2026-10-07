@@ -5,9 +5,10 @@ import com.mody.library.model.BookCopy;
 import com.mody.library.persistence.objectmapper.BookCopyMapper;
 import com.mody.library.persistence.repository.BookCopyJpaRepository;
 import com.mody.library.repository.BookCopyRepository;
+import org.springframework.stereotype.Repository;
 
 import java.util.*;
-
+@Repository
 public class JpaBookCopyRepositoryAdapter implements BookCopyRepository
 {
     private final BookCopyJpaRepository bookCopyJpaRepo;

@@ -62,6 +62,7 @@ public class LibraryServiceImpl implements LibraryService
         }
 
         bookCopy.borrow();
+        bookCopyRepository.save(bookCopy);
 
         LocalDate borrowedAt = LocalDate.now(clock);
         LocalDate dueDate = borrowedAt.plusDays(14);
@@ -89,8 +90,9 @@ public class LibraryServiceImpl implements LibraryService
         }
 
         loan.getBookCopy().returnCopy();
-        loan.returnLoan();
+        bookCopyRepository.save(loan.getBookCopy());
 
+        loan.returnLoan();
         loanRepository.save(loan);
     }
 

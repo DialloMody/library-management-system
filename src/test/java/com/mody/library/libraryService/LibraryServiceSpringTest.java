@@ -70,7 +70,13 @@ class LibraryServiceSpringTest
 
         assertEquals(member.getId(), loan.getMember().getId());
         assertEquals(copy.getId(), loan.getBookCopy().getId());
-        assertEquals(BookCopyStatus.BORROWED, copy.getStatus());
+
+        BookCopy loadedCopy = bookCopyRepository
+                .findById(copy.getId())
+                .orElseThrow(null);
+
+
+        assertEquals(BookCopyStatus.BORROWED, loadedCopy.getStatus());
     }
 
     @Test
