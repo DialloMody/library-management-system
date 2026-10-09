@@ -10,7 +10,9 @@ import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -129,5 +131,20 @@ public class LibraryServiceImpl implements LibraryService
 
         reservation.cancel();
         reservationRepository.save(reservation);
+    }
+
+    @Override
+    public Optional<Book> findBookByIsbn(String isbn)
+    {
+        Objects.requireNonNull(isbn, "ISBN cannot be null.");
+        if (isbn.isBlank()) { throw new IllegalArgumentException("ISBN cannot be blank."); }
+
+        return bookRepository.findByIsbn(isbn);
+    }
+
+    @Override
+    public List<Book> findAllBooks()
+    {
+        return bookRepository.findAll();
     }
 }

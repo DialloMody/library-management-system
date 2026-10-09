@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.*;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -537,6 +538,51 @@ public class LibraryServiceImplTest
 
         assertEquals(ReservationStatus.CANCELLED, loadedReservation.getStatus());
         assertNotNull(loadedReservation.getCancelledAt());
+    }
+
+    @Test
+    void shouldFindBookByIsbn()
+    {
+        Book book = new Book(
+                "978-0747532699",
+                "Harry Potter and the Philosopher's Stone",
+                "J.K. Rowling",
+                1997
+        );
+
+        bookRepository.save(book);
+
+        Optional<Book> result = libraryService.findBookByIsbn(book.getIsbn());
+
+        assertTrue(result.isPresent());
+        assertEquals(book, result.get());
+    }
+
+    @Test
+    void shouldFindAllBooks()
+    {
+        Book firstBook = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        Book secondBook = new Book(
+                "978-0747532699",
+                "Harry Potter and the Philosopher's Stone",
+                "J.K. Rowling",
+                1997
+        );
+
+        bookRepository.save(firstBook);
+        bookRepository.save(secondBook);
+
+        List<Book> result = libraryService.findAllBooks();
+
+        assertEquals(2, result.size());
+        assertTrue(result.contains(firstBook));
+        assertTrue(result.contains(secondBook));
     }
 
 }

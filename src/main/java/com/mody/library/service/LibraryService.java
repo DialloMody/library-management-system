@@ -1,8 +1,12 @@
 package com.mody.library.service;
 
+import com.mody.library.controller.dto.BookResponse;
+import com.mody.library.model.Book;
 import com.mody.library.model.Loan;
 import com.mody.library.model.Reservation;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface LibraryService
@@ -14,4 +18,8 @@ public interface LibraryService
     Reservation reserveBook(UUID memberId, String isbn);
 
     void cancelReservation(UUID reservationId);
+
+    Optional<Book> findBookByIsbn(String isbn);
+
+    List<Book> findAllBooks();
 }
