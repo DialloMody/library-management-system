@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.UUID;
 
+import static com.mody.library.enums.LoanStatus.ACTIVE;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -76,8 +77,11 @@ public class LoanControllerTest
                         .content(requestBody)
         )
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.member.id").value(memberId.toString()))
-                .andExpect(jsonPath("$.bookCopy.book.isbn").value(book.getIsbn()));
+                .andExpect(jsonPath("$.id").value(loan.getId().toString()))
+                .andExpect(jsonPath("$.memberId").value(memberId.toString()))
+                .andExpect(jsonPath("$.bookCopyId").value(bookCopy.getId().toString()))
+                .andExpect(jsonPath("$.isbn").value(book.getIsbn()))
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
     }
 
 }

@@ -1,6 +1,7 @@
 package com.mody.library.controller;
 
 import com.mody.library.controller.dto.BorrowBookRequest;
+import com.mody.library.controller.dto.LoanResponse;
 import com.mody.library.model.Loan;
 import com.mody.library.service.LibraryService;
 import org.springframework.http.HttpStatus;
@@ -22,13 +23,26 @@ public class LoanController
     }
 
     @PostMapping
-    public ResponseEntity<Loan> borrowBook(@RequestBody BorrowBookRequest request)
+    public ResponseEntity<LoanResponse> borrowBook(@RequestBody BorrowBookRequest request)
     {
         Loan loan = libraryService.borrowBook(
                 request.memberId(),
                 request.isbn()
         );
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(loan);
+        LoanResponse response = new LoanResponse(
+                loan.getId(),
+                loan.getMember().getId(),
+                loan.getBookCopy().getId(),
+                loan.getBookCopy().getBook().getIsbn(),
+                loan.getBorrowedAt(),
+                loan.getDueDate(),
+                loan.getReturnedAt(),
+                loan.getStatus()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(response);
     }
 }

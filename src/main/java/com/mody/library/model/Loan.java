@@ -16,7 +16,6 @@ public final class Loan
     private final BookCopy bookCopy;
     private final LocalDate borrowedAt;
     private final LocalDate dueDate;
-
     private LocalDate returnedAt;
     private LoanStatus status;
 
