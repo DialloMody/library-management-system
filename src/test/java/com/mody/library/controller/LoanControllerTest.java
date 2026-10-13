@@ -16,7 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.UUID;
 
 import static com.mody.library.enums.LoanStatus.ACTIVE;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -82,6 +82,21 @@ public class LoanControllerTest
                 .andExpect(jsonPath("$.bookCopyId").value(bookCopy.getId().toString()))
                 .andExpect(jsonPath("$.isbn").value(book.getIsbn()))
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
+    }
+
+    @Test
+    void shouldReturnBook() throws Exception
+    {
+        UUID loanId = UUID.randomUUID();
+
+        doNothing().when(libraryService).returnBook(loanId);
+
+        mockMvc.perform(
+                post("/api/loans/{loandId}/return", loanId)
+        )
+                .andExpect(status().isNoContent());
+
+        verify(libraryService).returnBook(loanId);
     }
 
 }
