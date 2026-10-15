@@ -1,5 +1,6 @@
 package com.mody.library.controller;
 
+import com.mody.library.exception.BookNotFoundException;
 import com.mody.library.model.Book;
 import com.mody.library.service.LibraryService;
 import org.junit.jupiter.api.Test;
@@ -83,5 +84,19 @@ public class BookControllerTest
                 .andExpect(jsonPath("$[0].title").value(firstBook.getTitle()))
                 .andExpect(jsonPath("$[1].isbn").value(secondBook.getIsbn()))
                 .andExpect(jsonPath("$[1].title").value(secondBook.getTitle()));
+    }
+
+    @Test
+    void shouldReturnErrorResponseWhenBookNotFoundExceptionIsThrown() throws Exception
+    {
+        String isbn = "978-00000000000";
+
+        when(libraryService.findBookByIsbn(isbn)).thenThrow(new BookNotFoundException("Book not found!"));
+
+        mockMvc.perform(get("/api/books/{isbn}", isbn))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message").value("Book not found!"));
     }
 }

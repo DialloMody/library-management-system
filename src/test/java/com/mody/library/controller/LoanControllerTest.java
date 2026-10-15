@@ -1,6 +1,7 @@
 package com.mody.library.controller;
 
 import com.mody.library.enums.MemberType;
+import com.mody.library.exception.BookNotAvailableException;
 import com.mody.library.model.Book;
 import com.mody.library.model.BookCopy;
 import com.mody.library.model.Loan;
@@ -18,6 +19,7 @@ import java.util.UUID;
 import static com.mody.library.enums.LoanStatus.ACTIVE;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -97,6 +99,33 @@ public class LoanControllerTest
                 .andExpect(status().isNoContent());
 
         verify(libraryService).returnBook(loanId);
+    }
+
+    @Test
+    void shouldReturnConflictWhenBookIsNotAvailable() throws Exception
+    {
+        UUID memberId = UUID.randomUUID();
+        String isbn = "978-0747532699";
+
+        when(libraryService.borrowBook(memberId, isbn))
+                .thenThrow(new BookNotAvailableException("Book not Available."))
+                ;
+
+        String requestBody = """
+                {
+                    "memberId": "%s",
+                    "isbn": "%s"
+                }
+        """.formatted(memberId, isbn);
+
+        mockMvc.perform(post("/api/loans")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.error").value("Conflict"))
+                .andExpect(jsonPath("$.message").value("Book not Available."));
     }
 
 }
