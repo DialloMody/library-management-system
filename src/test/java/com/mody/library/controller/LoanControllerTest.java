@@ -16,10 +16,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.UUID;
 
-import static com.mody.library.enums.LoanStatus.ACTIVE;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -108,8 +106,7 @@ public class LoanControllerTest
         String isbn = "978-0747532699";
 
         when(libraryService.borrowBook(memberId, isbn))
-                .thenThrow(new BookNotAvailableException("Book not Available."))
-                ;
+                .thenThrow(new BookNotAvailableException("Book not Available."));
 
         String requestBody = """
                 {

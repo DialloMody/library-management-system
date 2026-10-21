@@ -1,0 +1,184 @@
+package com.mody.library.controller;
+
+import com.mody.library.enums.MemberType;
+import com.mody.library.exception.BookNotFoundException;
+import com.mody.library.exception.MemberNotFoundException;
+import com.mody.library.exception.ReservationNotFoundException;
+import com.mody.library.model.Book;
+import com.mody.library.model.Member;
+import com.mody.library.model.Reservation;
+import com.mody.library.service.LibraryService;
+import org.springframework.http.MediaType;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.LocalDate;
+import java.util.UUID;
+
+import static org.hamcrest.core.IsNull.nullValue;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(ReservationController.class)
+public class ReservationControllerTest
+{
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private LibraryService libraryService;
+
+    @Test
+    void shouldReserveBook() throws Exception
+    {
+        Book book = new Book(
+                "978-0747532699",
+                "Harry Potter and the Philosopher's Stone",
+                "J.K. Rowling",
+                1997
+        );
+
+        UUID memberId = UUID.randomUUID();
+
+        Member member = Member.reconstitute(
+                memberId,
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Reservation reservation = new Reservation(
+                member,
+                book,
+                LocalDate.of(2026,10, 19),
+                java.time.Clock.systemUTC()
+        );
+
+        assertNull(reservation.getCancelledAt());
+
+        when(libraryService.reserveBook(
+                memberId,
+                book.getIsbn()
+        )).thenReturn(reservation);
+
+        String requestBody = """
+                {
+                    "memberId": "%s",
+                    "isbn": "%s"
+                }
+                """.formatted(memberId, book.getIsbn());
+
+        mockMvc.perform(post("/api/reservations")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(reservation.getId().toString()))
+                .andExpect(jsonPath("$.memberId").value(memberId.toString()))
+                .andExpect(jsonPath("$.isbn").value(book.getIsbn()))
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.reservedAt").value("2026-10-19"))
+                .andExpect(jsonPath("$.cancelledAt").value(nullValue()));
+    }
+
+    @Test
+    void shouldCancelReservation() throws Exception
+    {
+        UUID reservationId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/reservations/{reservationId}/cancel", reservationId))
+                .andExpect(status().isNoContent());
+
+        verify(libraryService).cancelReservation(reservationId);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenMemberDoesNotExist() throws Exception
+    {
+        UUID memberId = UUID.randomUUID();
+
+        Book book = new Book(
+                "978-0747532699",
+                "Harry Potter and the Philosopher's Stone",
+                "J.K. Rowling",
+                1997
+        );
+
+        when(libraryService.reserveBook(memberId, book.getIsbn())).thenThrow(
+                new MemberNotFoundException("Member not found."));
+
+        String requestBody = """
+                {
+                    "memberId": "%s",
+                    "isbn": "%s"
+                }
+        """.formatted(memberId, book.getIsbn());
+
+        mockMvc.perform(post("/api/reservations")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message").value("Member not found."));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenBookDoesNotExist() throws Exception
+    {
+        String isbn =  "978-0747532699";
+
+        UUID memberId = UUID.randomUUID();
+
+        Member member = Member.reconstitute(
+                memberId,
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        when(libraryService.reserveBook(memberId, isbn)).thenThrow(new BookNotFoundException("Book not found."));
+
+        String requestBody = """
+                {
+                    "memberId": "%s",
+                    "isbn": "%s"
+                }
+        """.formatted(memberId, isbn);
+
+        mockMvc.perform(post("/api/reservations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody)
+                )
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message").value("Book not found."));
+
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenReservationDoesNotExist() throws Exception
+    {
+        UUID reservationId = UUID.randomUUID();
+
+        doThrow(new ReservationNotFoundException("Reservation not found."))
+                .when(libraryService)
+                .cancelReservation(reservationId);
+
+        mockMvc.perform(
+                        post("/api/reservations/{reservationId}/cancel", reservationId)
+                )
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message").value("Reservation not found."));
+
+        verify(libraryService).cancelReservation(reservationId);
+    }
+}

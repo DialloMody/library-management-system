@@ -1,9 +1,7 @@
 package com.mody.library.controller;
 
 import com.mody.library.controller.dto.ErrorResponse;
-import com.mody.library.exception.BookNotAvailableException;
-import com.mody.library.exception.BookNotFoundException;
-import com.mody.library.exception.LoanNotFoundException;
+import com.mody.library.exception.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -12,7 +10,12 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler
 {
-    @ExceptionHandler({BookNotFoundException.class, LoanNotFoundException.class})
+    @ExceptionHandler({
+            BookNotFoundException.class,
+            LoanNotFoundException.class,
+            ReservationNotFoundException.class,
+            MemberNotFoundException.class
+    })
     public ResponseEntity<ErrorResponse> handleNotFound(RuntimeException exception)
     {
         ErrorResponse response = new ErrorResponse(

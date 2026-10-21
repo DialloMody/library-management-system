@@ -1,0 +1,56 @@
+package com.mody.library.controller;
+
+import com.mody.library.controller.dto.ReservationResponse;
+import com.mody.library.controller.dto.ReserveBookRequest;
+import com.mody.library.model.Reservation;
+import com.mody.library.service.LibraryService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/reservations")
+public class ReservationController
+{
+    private final LibraryService libraryService;
+
+    public ReservationController(LibraryService libraryService)
+    {
+        this.libraryService = libraryService;
+    }
+
+    @PostMapping
+    public ResponseEntity<ReservationResponse> reserveBook(@RequestBody ReserveBookRequest request)
+    {
+        Reservation reservation = libraryService.reserveBook(
+                request.memberId(),
+                request.isbn()
+        );
+
+        ReservationResponse response = toResponse(reservation);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/{reservationId}/cancel")
+    public ResponseEntity<Void>  cancelReservation(@PathVariable("reservationId") UUID reservationId)
+    {
+        libraryService.cancelReservation(reservationId);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    private ReservationResponse toResponse(Reservation reservation)
+    {
+        return new ReservationResponse(
+                reservation.getId(),
+                reservation.getMember().getId(),
+                reservation.getBook().getIsbn(),
+                reservation.getReservedAt(),
+                reservation.getStatus(),
+                reservation.getCancelledAt()
+        );
+    }
+}
