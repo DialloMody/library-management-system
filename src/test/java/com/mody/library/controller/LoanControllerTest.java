@@ -125,4 +125,39 @@ public class LoanControllerTest
                 .andExpect(jsonPath("$.message").value("Book not Available."));
     }
 
+    @Test
+    void shouldReturnBadRequestWhenMemberIdIsMissing() throws Exception
+    {
+        String requestBody = """
+                {
+                    "isbn": "978-0747532699"
+                }
+        """;
+
+        mockMvc.perform(post("/api/loans")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(libraryService);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenIsbnIsBlank() throws Exception
+    {
+        String requestBody = """
+                {
+                    "memberId": "%s",
+                    "isbn": " "
+                }
+        """.formatted(UUID.randomUUID());
+
+        mockMvc.perform(post("/api/loans")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(libraryService);
+    }
+
 }

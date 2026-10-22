@@ -4,6 +4,7 @@ import com.mody.library.controller.dto.ReservationResponse;
 import com.mody.library.controller.dto.ReserveBookRequest;
 import com.mody.library.model.Reservation;
 import com.mody.library.service.LibraryService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -22,7 +23,7 @@ public class ReservationController
     }
 
     @PostMapping
-    public ResponseEntity<ReservationResponse> reserveBook(@RequestBody ReserveBookRequest request)
+    public ResponseEntity<ReservationResponse> reserveBook(@Valid @RequestBody ReserveBookRequest request)
     {
         Reservation reservation = libraryService.reserveBook(
                 request.memberId(),

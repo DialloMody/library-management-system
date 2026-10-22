@@ -4,6 +4,7 @@ import com.mody.library.controller.dto.BorrowBookRequest;
 import com.mody.library.controller.dto.LoanResponse;
 import com.mody.library.model.Loan;
 import com.mody.library.service.LibraryService;
+import jakarta.validation.Valid;
 import org.apache.coyote.Response;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,7 +24,7 @@ public class LoanController
     }
 
     @PostMapping
-    public ResponseEntity<LoanResponse> borrowBook(@RequestBody BorrowBookRequest request)
+    public ResponseEntity<LoanResponse> borrowBook(@Valid @RequestBody BorrowBookRequest request)
     {
         Loan loan = libraryService.borrowBook(
                 request.memberId(),

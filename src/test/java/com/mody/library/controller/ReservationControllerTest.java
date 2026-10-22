@@ -181,4 +181,45 @@ public class ReservationControllerTest
 
         verify(libraryService).cancelReservation(reservationId);
     }
+
+    @Test
+    void shouldReturnBadRequestWhenMemberIdIsMissing() throws Exception
+    {
+        String requestBody = """
+                {
+                    "isbn": "978-0747532699"
+                 }
+        """;
+
+        mockMvc.perform(post("/api/reservations")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("Member ID is required."));
+
+        verifyNoInteractions(libraryService);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenIsbnIsBlank() throws Exception
+    {
+        String requestBody = """
+                {
+                    "memberId": "%s",
+                    "isbn": " "
+                }
+        """.formatted(UUID.randomUUID());
+
+        mockMvc.perform(post("/api/reservations")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("ISBN is required."));
+
+        verifyNoInteractions(libraryService);
+    }
 }
