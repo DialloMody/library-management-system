@@ -222,4 +222,24 @@ public class ReservationControllerTest
 
         verifyNoInteractions(libraryService);
     }
+
+    @Test
+    void shouldReturnBadRequestWhenJsonIsMalformed() throws Exception
+    {
+        String requestBody = """
+                {
+                    "isbn": "978-0747532699",
+                 }
+        """;
+
+        mockMvc.perform(post("/api/reservations")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("Malformed JSON Request"));
+
+        verifyNoInteractions(libraryService);
+    }
 }
