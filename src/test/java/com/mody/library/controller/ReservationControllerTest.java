@@ -238,7 +238,7 @@ public class ReservationControllerTest
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").value("Bad Request"))
-                .andExpect(jsonPath("$.message").value("Malformed JSON Request"));
+                .andExpect(jsonPath("$.message").value("Malformed JSON Request."));
 
         verifyNoInteractions(libraryService);
     }

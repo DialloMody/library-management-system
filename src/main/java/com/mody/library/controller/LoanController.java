@@ -5,10 +5,13 @@ import com.mody.library.controller.dto.LoanResponse;
 import com.mody.library.model.Loan;
 import com.mody.library.service.LibraryService;
 import jakarta.validation.Valid;
-import org.apache.coyote.Response;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
@@ -53,6 +56,4 @@ public class LoanController
         libraryService.returnBook(loanId);
         return ResponseEntity.noContent().build();
     }
-
-
 }
