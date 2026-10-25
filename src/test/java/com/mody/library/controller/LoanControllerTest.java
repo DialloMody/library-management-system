@@ -2,6 +2,8 @@ package com.mody.library.controller;
 
 import com.mody.library.enums.MemberType;
 import com.mody.library.exception.BookNotAvailableException;
+import com.mody.library.exception.LoanNotFoundException;
+import com.mody.library.exception.MemberNotFoundException;
 import com.mody.library.model.Book;
 import com.mody.library.model.BookCopy;
 import com.mody.library.model.Loan;
@@ -82,6 +84,8 @@ public class LoanControllerTest
                 .andExpect(jsonPath("$.bookCopyId").value(bookCopy.getId().toString()))
                 .andExpect(jsonPath("$.isbn").value(book.getIsbn()))
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
+
+        verify(libraryService).borrowBook(memberId, book.getIsbn());
     }
 
     @Test
@@ -92,7 +96,7 @@ public class LoanControllerTest
         doNothing().when(libraryService).returnBook(loanId);
 
         mockMvc.perform(
-                post("/api/loans/{loandId}/return", loanId)
+                post("/api/loans/{loanId}/return", loanId)
         )
                 .andExpect(status().isNoContent());
 
@@ -158,6 +162,49 @@ public class LoanControllerTest
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(libraryService);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenMemberDoesNotExist() throws Exception
+    {
+        UUID memberId = UUID.randomUUID();
+        String isbn = "978-0747532699";
+
+        when(libraryService.borrowBook(memberId, isbn)).thenThrow(new MemberNotFoundException("Member not found."));
+
+        String requestBody = """
+                {
+                    "memberId": "%s",
+                    "isbn": "%s"
+                }
+        """.formatted(memberId, isbn);
+
+        mockMvc.perform(post("/api/loans")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message").value("Member not found."));
+
+        verify(libraryService).borrowBook(memberId, isbn);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenLoanDoesNotExist() throws Exception
+    {
+        UUID loanId = UUID.randomUUID();
+
+        doThrow(new LoanNotFoundException("Loan not found."))
+                .when(libraryService).returnBook(loanId);
+
+        mockMvc.perform(post("/api/loans/{loanId}/return", loanId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message").value("Loan not found."));
+
+        verify(libraryService).returnBook(loanId);
     }
 
 }

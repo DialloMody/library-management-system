@@ -60,8 +60,6 @@ public class ReservationControllerTest
                 java.time.Clock.systemUTC()
         );
 
-        assertNull(reservation.getCancelledAt());
-
         when(libraryService.reserveBook(
                 memberId,
                 book.getIsbn()
@@ -84,6 +82,8 @@ public class ReservationControllerTest
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.reservedAt").value("2026-10-19"))
                 .andExpect(jsonPath("$.cancelledAt").value(nullValue()));
+
+        verify(libraryService).reserveBook(memberId, book.getIsbn());
     }
 
     @Test
@@ -134,13 +134,6 @@ public class ReservationControllerTest
         String isbn =  "978-0747532699";
 
         UUID memberId = UUID.randomUUID();
-
-        Member member = Member.reconstitute(
-                memberId,
-                "John Smith",
-                "john@example.com",
-                MemberType.STANDARD
-        );
 
         when(libraryService.reserveBook(memberId, isbn)).thenThrow(new BookNotFoundException("Book not found."));
 
@@ -239,6 +232,28 @@ public class ReservationControllerTest
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").value("Bad Request"))
                 .andExpect(jsonPath("$.message").value("Malformed JSON Request."));
+
+        verifyNoInteractions(libraryService);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenIsbnIsMissing() throws Exception
+    {
+        UUID memberId = UUID.randomUUID();
+
+        String requestBody = """
+                {
+                    "memberId": "%s"
+                 }
+        """.formatted(memberId);
+
+        mockMvc.perform(post("/api/reservations")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("ISBN is required."));
 
         verifyNoInteractions(libraryService);
     }

@@ -9,7 +9,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.Mockito.when;
@@ -55,7 +55,10 @@ public class BookControllerTest
         when(libraryService.findBookByIsbn(isbn)).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/api/books/{isbn}", isbn))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message").value("Book not found."));
     }
 
     @Test
@@ -75,7 +78,7 @@ public class BookControllerTest
                 2018
         );
 
-        when(libraryService.findAllBooks()).thenReturn(Arrays.asList(firstBook, secondBook));
+        when(libraryService.findAllBooks()).thenReturn(List.of(firstBook, secondBook));
 
         mockMvc.perform(get("/api/books"))
                 .andExpect(status().isOk())
@@ -98,5 +101,16 @@ public class BookControllerTest
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Not Found"))
                 .andExpect(jsonPath("$.message").value("Book not found!"));
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoBooksExist() throws Exception
+    {
+        when(libraryService.findAllBooks()).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/books"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
     }
 }

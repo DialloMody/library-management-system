@@ -1,6 +1,7 @@
 package com.mody.library.controller;
 
 import com.mody.library.controller.dto.BookResponse;
+import com.mody.library.exception.BookNotFoundException;
 import com.mody.library.model.Book;
 import com.mody.library.service.LibraryService;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,10 +24,10 @@ public class BookController {
     @GetMapping("/{isbn}")
     public ResponseEntity<BookResponse> findBookByIsbn(@PathVariable String isbn)
     {
-        return libraryService.findBookByIsbn(isbn)
-                .map(this::toResponse)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        Book book = libraryService.findBookByIsbn(isbn)
+                .orElseThrow(() -> new BookNotFoundException("Book not found."));
+
+        return ResponseEntity.ok(toResponse(book));
     }
 
     @GetMapping
