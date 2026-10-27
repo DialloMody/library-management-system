@@ -1,11 +1,7 @@
 package com.mody.library.controller;
 
 import com.mody.library.controller.dto.ErrorResponse;
-import com.mody.library.exception.BookNotFoundException;
-import com.mody.library.exception.BookNotAvailableException;
-import com.mody.library.exception.LoanNotFoundException;
-import com.mody.library.exception.MemberNotFoundException;
-import com.mody.library.exception.ReservationNotFoundException;
+import com.mody.library.exception.*;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,9 +32,12 @@ public class GlobalExceptionHandler
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
-    @ExceptionHandler(BookNotAvailableException.class)
+    @ExceptionHandler({
+            BookNotAvailableException.class,
+            BookAlreadyExistsException.class
+    })
     public ResponseEntity<ErrorResponse> handleBookNotAvailable(
-            BookNotAvailableException exception)
+            RuntimeException exception)
     {
         ErrorResponse response = new ErrorResponse(
                 HttpStatus.CONFLICT.value(),

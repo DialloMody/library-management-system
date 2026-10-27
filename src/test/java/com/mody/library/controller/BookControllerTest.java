@@ -1,19 +1,24 @@
 package com.mody.library.controller;
 
+import com.mody.library.exception.BookAlreadyExistsException;
 import com.mody.library.exception.BookNotFoundException;
 import com.mody.library.model.Book;
+import com.mody.library.service.BookService;
 import com.mody.library.service.LibraryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 import java.util.Optional;
 
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -25,6 +30,9 @@ public class BookControllerTest
 
     @MockitoBean
     private LibraryService libraryService;
+
+    @MockitoBean
+    private BookService bookService;
 
     @Test
     void shouldReturnBookWhenBookExists() throws Exception
@@ -112,5 +120,151 @@ public class BookControllerTest
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
 
+    }
+
+    @Test
+    void souldCreateBookSuccessfully() throws Exception
+    {
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        when(bookService.add(any(Book.class))).thenReturn(book);
+
+        String requestBody = """
+                {
+                    "isbn": "9780134685991",
+                    "title": "Effective Java",
+                    "author": "Joshua Bloch",
+                    "publicationYear": 2018
+                }""";
+
+        mockMvc.perform(post("/api/books")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.isbn").value(book.getIsbn()))
+                .andExpect(jsonPath("$.title").value(book.getTitle()))
+                .andExpect(jsonPath("$.author").value(book.getAuthor()))
+                .andExpect(jsonPath("$.publicationYear").value(book.getPublicationYear()));
+
+        verify(bookService).add(any(Book.class));
+    }
+
+    @Test
+    void shouldReturnConflictWhenBookAlreadyExists() throws Exception
+    {
+        String isbn = "9780134685991";
+
+        when(bookService.add(any(Book.class))).thenThrow(new BookAlreadyExistsException("Book already exists."));
+
+        String requestBody = """
+                {
+                    "isbn": "9780134685991",
+                    "title": "Effective Java",
+                    "author": "Joshua Bloch",
+                    "publicationYear": 2018
+                }""";
+
+        mockMvc.perform(post("/api/books")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.error").value("Conflict"))
+                .andExpect(jsonPath("$.message").value("Book already exists."));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenTitleIsMissing() throws Exception
+    {
+        String requestBody = """
+                {
+                    "isbn": "9780134685991",
+                    "author": "Joshua Bloch",
+                    "publicationYear": 2018
+                }
+        """;
+
+        mockMvc.perform(post("/api/books")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("Title is required."));
+
+        verifyNoInteractions(bookService);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenPublicationYearIsInvalid() throws Exception
+    {
+        String requestBody = """
+                {
+                "isbn": "9780134685991",
+                "title": "Effective Java",
+                "author": "Joshua Bloch",
+                "publicationYear": -1
+            }
+            """;
+
+        mockMvc.perform(post("/api/books")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("Publication year must be positive."));
+
+        verifyNoInteractions(bookService);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenIsbnIsBlank() throws Exception
+    {
+        String requestBody = """
+                {
+                    "isbn": " ",
+                    "title": "Effective Java",
+                    "author": "Joshua Bloch",
+                    "publicationYear": 2018
+                }
+        """;
+
+        mockMvc.perform(post("/api/books")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("ISBN is required."));
+
+        verifyNoInteractions(bookService);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenAuthorIsBlank() throws Exception {
+        String requestBody = """
+            {
+                "isbn": "9780134685991",
+                "title": "Effective Java",
+                "author": " ",
+                "publicationYear": 2018
+            }
+            """;
+
+        mockMvc.perform(post("/api/books")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("Author is required."));
+
+        verifyNoInteractions(bookService);
     }
 }

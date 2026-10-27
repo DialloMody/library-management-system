@@ -1,24 +1,29 @@
 package com.mody.library.controller;
 
 import com.mody.library.controller.dto.BookResponse;
+import com.mody.library.controller.dto.CreateBookRequest;
 import com.mody.library.exception.BookNotFoundException;
 import com.mody.library.model.Book;
+import com.mody.library.service.BookService;
 import com.mody.library.service.LibraryService;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/books")
-public class BookController {
+public class BookController
+{
     private final LibraryService libraryService;
+    private final BookService bookService;
 
-    public BookController(LibraryService libraryService) {
+    public BookController(LibraryService libraryService, BookService bookService)
+    {
         this.libraryService = libraryService;
+        this.bookService = bookService;
     }
 
     @GetMapping("/{isbn}")
@@ -37,6 +42,21 @@ public class BookController {
                 .stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    @PostMapping
+    public ResponseEntity<BookResponse> createBook(@Valid @RequestBody CreateBookRequest request )
+    {
+        Book book = new Book(
+                request.isbn(),
+                request.title(),
+                request.author(),
+                request.publicationYear()
+        );
+
+        Book savedBook = bookService.add(book);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(savedBook));
     }
 
     private BookResponse toResponse(Book book)

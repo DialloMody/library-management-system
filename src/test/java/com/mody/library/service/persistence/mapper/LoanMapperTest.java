@@ -1,4 +1,4 @@
-package com.mody.library.libraryService.persistence.mapper;
+package com.mody.library.service.persistence.mapper;
 
 import com.mody.library.enums.LoanStatus;
 import com.mody.library.enums.MemberType;
@@ -7,7 +7,6 @@ import com.mody.library.model.BookCopy;
 import com.mody.library.model.Loan;
 import com.mody.library.model.Member;
 import com.mody.library.persistence.entity.BookCopyEntity;
-import com.mody.library.persistence.entity.BookEntity;
 import com.mody.library.persistence.entity.LoanEntity;
 import com.mody.library.persistence.entity.MemberEntity;
 import com.mody.library.persistence.objectmapper.BookCopyMapper;

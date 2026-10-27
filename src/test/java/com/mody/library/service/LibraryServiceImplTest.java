@@ -1,4 +1,4 @@
-package com.mody.library.libraryService;
+package com.mody.library.service;
 
 import com.mody.library.enums.BookCopyStatus;
 import com.mody.library.enums.LoanStatus;
@@ -9,8 +9,6 @@ import com.mody.library.model.*;
 import com.mody.library.policy.BorrowingPolicy;
 import com.mody.library.policy.StandardBorrowingPolicy;
 import com.mody.library.repository.*;
-import com.mody.library.service.LibraryService;
-import com.mody.library.service.LibraryServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

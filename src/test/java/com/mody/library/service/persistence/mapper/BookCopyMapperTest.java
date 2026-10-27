@@ -1,4 +1,4 @@
-package com.mody.library.libraryService.persistence.mapper;
+package com.mody.library.service.persistence.mapper;
 
 import com.mody.library.enums.BookCopyStatus;
 import com.mody.library.model.Book;

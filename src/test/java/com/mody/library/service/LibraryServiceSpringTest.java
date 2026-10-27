@@ -1,4 +1,4 @@
-package com.mody.library.libraryService;
+package com.mody.library.service;
 
 import com.mody.library.LibraryApplication;
 import com.mody.library.enums.BookCopyStatus;
@@ -8,7 +8,6 @@ import com.mody.library.model.BookCopy;
 import com.mody.library.model.Loan;
 import com.mody.library.model.Member;
 import com.mody.library.repository.*;
-import com.mody.library.service.LibraryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
