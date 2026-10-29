@@ -3,6 +3,7 @@ package com.mody.library.controller;
 import com.mody.library.exception.BookAlreadyExistsException;
 import com.mody.library.exception.BookNotFoundException;
 import com.mody.library.model.Book;
+import com.mody.library.repository.BookRepository;
 import com.mody.library.service.BookService;
 import com.mody.library.service.LibraryService;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -33,6 +35,9 @@ public class BookControllerTest
 
     @MockitoBean
     private BookService bookService;
+
+    @MockitoBean
+    private BookRepository bookRepository;
 
     @Test
     void shouldReturnBookWhenBookExists() throws Exception

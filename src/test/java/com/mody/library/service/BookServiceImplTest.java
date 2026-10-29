@@ -1,6 +1,7 @@
 package com.mody.library.service;
 
 import com.mody.library.exception.BookAlreadyExistsException;
+import com.mody.library.exception.BookNotFoundException;
 import com.mody.library.model.Book;
 import com.mody.library.repository.BookRepository;
 import org.junit.jupiter.api.Test;
@@ -57,6 +58,61 @@ public class BookServiceImplTest
         assertEquals("Book already exists.", exception.getMessage());
 
         verify(bookRepository).findByIsbn(book.getIsbn());
+        verify(bookRepository, never()).save(any(Book.class));
+    }
+
+    @Test
+    void shouldUpdateBookSuccessfully() throws Exception
+    {
+        Book existingBook = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        Book updatedBook = new Book(
+                "9780134685991",
+                "Effective Java, Third Edition",
+                "Joshua Bloch",
+                2018
+        );
+
+        when(bookRepository.findByIsbn(existingBook.getIsbn()))
+                .thenReturn(Optional.of(existingBook));
+
+        Book result = bookService.update(updatedBook);
+
+        assertEquals(updatedBook, result);
+
+        verify(bookRepository).findByIsbn(existingBook.getIsbn());
+        verify(bookRepository).save(updatedBook);
+    }
+
+    @Test
+    void shouldThrowExceptionWhenUpdatingBookThatDoesNotExist() throws Exception
+    {
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        when(bookRepository.findByIsbn(book.getIsbn())).thenReturn(Optional.empty());
+
+        assertThrows(BookNotFoundException.class, () -> bookService.update(book));
+
+        verify(bookRepository).findByIsbn(book.getIsbn());
+        verify(bookRepository, never()).save(any(Book.class));
+    }
+
+    @Test
+    void shouldThrowExceptionWhenUpdatingNullBook() throws Exception
+    {
+        assertThrows(NullPointerException.class, () -> bookService.update(null));
+
+        verify(bookRepository, never()).findByIsbn(null);
         verify(bookRepository, never()).save(any(Book.class));
     }
 }
