@@ -2,17 +2,21 @@ package com.mody.library.controller;
 
 import com.mody.library.controller.dto.BookResponse;
 import com.mody.library.controller.dto.CreateBookRequest;
+import com.mody.library.controller.dto.UpdateBookRequest;
 import com.mody.library.exception.BookNotFoundException;
 import com.mody.library.model.Book;
 import com.mody.library.service.BookService;
 import com.mody.library.service.LibraryService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.HttpStatus;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 
+@Validated
 @RestController
 @RequestMapping("/api/books")
 public class BookController
@@ -57,6 +61,23 @@ public class BookController
         Book savedBook = bookService.add(book);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(savedBook));
+    }
+
+    @PutMapping("/{isbn}")
+    public ResponseEntity<BookResponse> updateBook(
+            @PathVariable @NotBlank(message = "ISBN is required.") String isbn,
+            @Valid @RequestBody UpdateBookRequest request )
+    {
+        Book book = new Book(
+                isbn,
+                request.title(),
+                request.author(),
+                request.publicationYear()
+        );
+
+        Book updatedBook = bookService.update(book);
+
+        return ResponseEntity.ok(toResponse(updatedBook));
     }
 
     private BookResponse toResponse(Book book)

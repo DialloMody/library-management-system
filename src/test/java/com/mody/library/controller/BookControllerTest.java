@@ -15,12 +15,12 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -252,7 +252,8 @@ public class BookControllerTest
     }
 
     @Test
-    void shouldReturnBadRequestWhenAuthorIsBlank() throws Exception {
+    void shouldReturnBadRequestWhenAuthorIsBlank() throws Exception
+    {
         String requestBody = """
             {
                 "isbn": "9780134685991",
@@ -271,5 +272,134 @@ public class BookControllerTest
                 .andExpect(jsonPath("$.message").value("Author is required."));
 
         verifyNoInteractions(bookService);
+    }
+
+    @Test
+    void shouldUpdateBookSuccessfully() throws Exception
+    {
+        Book updatedBook = new Book(
+                "9780134685991",
+                "Effective Java, Third Edition",
+                "Joshua Bloch",
+                2018
+        );
+
+        when(bookService.update(any(Book.class)))
+                .thenReturn(updatedBook);
+
+        mockMvc.perform(put("/api/books/{isbn}", updatedBook.getIsbn())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "title": "Effective Java, Third Edition",
+                                "author": "Joshua Bloch",
+                                "publicationYear": 2018
+                            }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.isbn").value("9780134685991"))
+                .andExpect(jsonPath("$.title").value("Effective Java, Third Edition"))
+                .andExpect(jsonPath("$.author").value("Joshua Bloch"))
+                .andExpect(jsonPath("$.publicationYear").value(2018));
+
+        verify(bookService, times(1)).update(any(Book.class));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenUpdatingBookThatDoesNotExist() throws Exception
+    {
+        when(bookService.update(any(Book.class))).thenThrow(
+                new BookNotFoundException("Not Found"));
+
+        mockMvc.perform(put("/api/books/{isbn}", "9780134685991")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                        """
+                                {
+                                    "title": "Effective Java, Third Edition",
+                                    "author": "Joshua Bloch",
+                                    "publicationYear": 2018
+                                }
+                                """
+                ))
+                .andExpect(status().isNotFound());
+
+        verify(bookService, times(1)).update(any(Book.class));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenUpdatingBookWithBlankTitle() throws Exception
+    {
+        mockMvc.perform(put("/api/books/{isbn}", "9780134685991")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                        """
+                                {
+                                     "title": " ",
+                                     "author": "Joshua Bloch",
+                                     "publicationYear": 2018
+                                }
+                                """
+                ))
+                .andExpect(status().isBadRequest());
+
+        verify(bookService, never()).update(any(Book.class));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenUpdatingBookWithBlankAuthor() throws Exception
+    {
+        mockMvc.perform(put("/api/books/{isbn}", "9780134685991")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                        """
+                                {
+                                    "title": "Effective Java, Third Edition",
+                                    "author": " ",
+                                    "publicationYear": 2018
+                                }
+                                """
+                ))
+                .andExpect(status().isBadRequest());
+
+        verify(bookService, never()).update(any(Book.class));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenUpdatingBookWithInvalidPublicationYear() throws Exception
+    {
+        mockMvc.perform(put("/api/books/{isbn}", "9780134685991")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                        """
+                                {
+                                    "title": "Effective Java, Third Edition",
+                                    "author": "Joshua Bloch",
+                                    "publicationYear": 0
+                                }
+                                """
+                ))
+                .andExpect(status().isBadRequest());
+
+        verify(bookService, never()).update(any(Book.class));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenUpdatingBookWithBlankIsbn() throws Exception
+    {
+        mockMvc.perform(put("/api/books/{isbn}", " ")
+        .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                        """
+                                {
+                                    "title": "Effective Java, Third Edition",
+                                    "author": "Joshua Bloch",
+                                    "publicationYear": 2018
+                                }
+                                """
+                ))
+                .andExpect(status().isBadRequest());
+
+        verify(bookService, never()).update(any(Book.class));
     }
 }
