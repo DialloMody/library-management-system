@@ -54,6 +54,11 @@ public class BookServiceImpl implements BookService
     @Override
     public void delete(String isbn)
     {
-        throw new UnsupportedOperationException();
+        if (bookRepository.findByIsbn(isbn).isEmpty())
+        {
+            throw new BookNotFoundException("Book not found.");
+        }
+
+        bookRepository.delete(isbn);
     }
 }

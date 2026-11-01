@@ -115,4 +115,37 @@ public class BookServiceImplTest
         verify(bookRepository, never()).findByIsbn(null);
         verify(bookRepository, never()).save(any(Book.class));
     }
+
+    @Test
+    void shouldDeleteBookSuccessfully()
+    {
+        String isbn = "9780134685991";
+
+        Book book = new Book(
+                isbn,
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        when(bookRepository.findByIsbn(isbn)).thenReturn(Optional.of(book));
+
+        bookService.delete(isbn);
+
+        verify(bookRepository).findByIsbn(isbn);
+        verify(bookRepository).delete(isbn);
+    }
+
+    @Test
+    void shouldThrowExceptionWhenDeletingBookThatDoesNotExist()
+    {
+        String isbn = "9780134685991";
+
+        when(bookRepository.findByIsbn(isbn)).thenReturn(Optional.empty());
+
+        assertThrows(BookNotFoundException.class, () -> bookService.delete(isbn));
+
+        verify(bookRepository).findByIsbn(isbn);
+        verify(bookRepository, never()).delete(isbn);
+    }
 }

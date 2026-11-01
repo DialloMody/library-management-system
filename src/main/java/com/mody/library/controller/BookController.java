@@ -80,6 +80,16 @@ public class BookController
         return ResponseEntity.ok(toResponse(updatedBook));
     }
 
+    @DeleteMapping("/{isbn}")
+    public ResponseEntity<BookResponse> deleteBook(
+            @PathVariable
+            @NotBlank(message = "ISBN is required.") String isbn )
+    {
+        bookService.delete(isbn);
+
+        return ResponseEntity.noContent().build();
+    }
+
     private BookResponse toResponse(Book book)
     {
         return new BookResponse(

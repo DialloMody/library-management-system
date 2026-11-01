@@ -402,4 +402,35 @@ public class BookControllerTest
 
         verify(bookService, never()).update(any(Book.class));
     }
+
+    @Test
+    void shouldDeleteBookSuccessfully() throws Exception
+    {
+        doNothing().when(bookService).delete("9780134685991");
+
+        mockMvc.perform(delete("/api/books/{isbn}", "9780134685991"))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenDeletingBookThatDoesNotExist() throws Exception
+    {
+        String isbn = "9780134685991";
+
+        doThrow(new BookNotFoundException("Book not found.")).when(bookService).delete(isbn);
+
+        mockMvc.perform(delete("/api/books/{isbn}", isbn))
+                .andExpect(status().isNotFound());
+
+        verify(bookService).delete(isbn);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenDeletingBookWithBlankIsbn() throws Exception
+    {
+        mockMvc.perform(delete("/api/books/{isbn}", " "))
+                .andExpect(status().isBadRequest());
+
+        verify(bookService, never()).delete(any(String.class));
+    }
 }
