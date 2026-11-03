@@ -1,5 +1,6 @@
 package com.mody.library.controller;
 
+import com.mody.library.controller.dto.BookCopyResponse;
 import com.mody.library.controller.dto.BookResponse;
 import com.mody.library.controller.dto.CreateBookRequest;
 import com.mody.library.controller.dto.UpdateBookRequest;
@@ -45,6 +46,15 @@ public class BookController
         return libraryService.findAllBooks()
                 .stream()
                 .map(this::toResponse)
+                .toList();
+    }
+
+    @GetMapping("/{isbn}/copies")
+    public List<BookCopyResponse> findBookCopies(@PathVariable String isbn)
+    {
+        return libraryService.findBookCopies(isbn)
+                .stream()
+                .map(copy -> new BookCopyResponse(copy.getId(), copy.getStatus()))
                 .toList();
     }
 

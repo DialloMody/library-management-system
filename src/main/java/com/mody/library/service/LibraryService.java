@@ -2,6 +2,7 @@ package com.mody.library.service;
 
 import com.mody.library.controller.dto.BookResponse;
 import com.mody.library.model.Book;
+import com.mody.library.model.BookCopy;
 import com.mody.library.model.Loan;
 import com.mody.library.model.Reservation;
 
@@ -22,4 +23,7 @@ public interface LibraryService
     Optional<Book> findBookByIsbn(String isbn);
 
     List<Book> findAllBooks();
+
+    List<BookCopy> findBookCopies(String isbn);
+
 }

@@ -3,6 +3,7 @@ package com.mody.library.controller;
 import com.mody.library.exception.BookAlreadyExistsException;
 import com.mody.library.exception.BookNotFoundException;
 import com.mody.library.model.Book;
+import com.mody.library.model.BookCopy;
 import com.mody.library.repository.BookRepository;
 import com.mody.library.service.BookService;
 import com.mody.library.service.LibraryService;
@@ -35,9 +36,6 @@ public class BookControllerTest
 
     @MockitoBean
     private BookService bookService;
-
-    @MockitoBean
-    private BookRepository bookRepository;
 
     @Test
     void shouldReturnBookWhenBookExists() throws Exception
@@ -128,7 +126,7 @@ public class BookControllerTest
     }
 
     @Test
-    void souldCreateBookSuccessfully() throws Exception
+    void shouldCreateBookSuccessfully() throws Exception
     {
         Book book = new Book(
                 "9780134685991",
@@ -406,8 +404,6 @@ public class BookControllerTest
     @Test
     void shouldDeleteBookSuccessfully() throws Exception
     {
-        doNothing().when(bookService).delete("9780134685991");
-
         mockMvc.perform(delete("/api/books/{isbn}", "9780134685991"))
                 .andExpect(status().isNoContent());
     }
@@ -432,5 +428,43 @@ public class BookControllerTest
                 .andExpect(status().isBadRequest());
 
         verify(bookService, never()).delete(any(String.class));
+    }
+
+    @Test
+    void shouldReturnBookCopiesByIsbn() throws Exception
+    {
+        String isbn = "9780134685991";
+
+        List<BookCopy> copies = List.of(
+                new BookCopy(new Book(isbn, "Effective Java", "Joshua Bloch", 2018)),
+                new BookCopy(new Book(isbn, "Effective Java", "Joshua Bloch", 2018))
+        );
+
+        when(libraryService.findBookCopies(isbn)).thenReturn(copies);
+
+        mockMvc.perform(get("/api/books/{isbn}/copies", isbn))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").exists())
+                .andExpect(jsonPath("$[0].status").value("AVAILABLE"))
+                .andExpect(jsonPath("$[1].id").exists())
+                .andExpect(jsonPath("$[1].status").value("AVAILABLE"));
+
+        verify(libraryService).findBookCopies(isbn);
+
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenBookHasNoCopies() throws Exception
+    {
+        String isbn = "9780134685991";
+
+        when(libraryService.findBookCopies(isbn)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/books/{isbn}/copies", isbn))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        verify(libraryService).findBookCopies(isbn);
     }
 }

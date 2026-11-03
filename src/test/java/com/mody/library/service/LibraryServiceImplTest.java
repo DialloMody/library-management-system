@@ -583,4 +583,48 @@ public class LibraryServiceImplTest
         assertTrue(result.contains(secondBook));
     }
 
+    @Test
+    void shouldFindBookCopiesByIsbn()
+    {
+        String isbn = "9780134685991";
+
+        Book book = new Book(
+                isbn,
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        BookCopy firstCopy = new BookCopy(book);
+        BookCopy secondCopy = new BookCopy(book);
+
+        bookCopyRepository.save(firstCopy);
+        bookCopyRepository.save(secondCopy);
+
+        List<BookCopy> copies = libraryService.findBookCopies(isbn);
+
+        assertEquals(2, copies.size());
+        assertTrue(copies.contains(firstCopy));
+        assertTrue(copies.contains(secondCopy));
+    }
+
+    @Test
+    void shouldThrowExceptionWhenFindingBookCopiesWithNullIsbn()
+    {
+        NullPointerException e = assertThrows(NullPointerException.class,
+                () ->  libraryService.findBookCopies(null));
+
+        assertEquals("ISBN cannot be null.", e.getMessage());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenFindingBookCopiesWithBlankIsbn()
+    {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () ->  libraryService.findBookCopies(" "));
+
+        assertEquals("ISBN cannot be blank.", e.getMessage());
+    }
+
+
 }

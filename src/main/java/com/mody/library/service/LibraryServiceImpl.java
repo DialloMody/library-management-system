@@ -147,4 +147,14 @@ public class LibraryServiceImpl implements LibraryService
     {
         return bookRepository.findAll();
     }
+
+    @Override
+    public List<BookCopy> findBookCopies(String isbn)
+    {
+        Objects.requireNonNull(isbn, "ISBN cannot be null.");
+
+        if (isbn.isBlank()) { throw new IllegalArgumentException("ISBN cannot be blank."); }
+
+        return bookCopyRepository.findByBookIsbn(isbn);
+    }
 }

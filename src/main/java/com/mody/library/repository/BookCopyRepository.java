@@ -9,9 +9,17 @@ import java.util.UUID;
 public interface BookCopyRepository
 {
     void save(BookCopy bookCopy);
+
     Optional<BookCopy> findById(UUID id);
+
     List<BookCopy> findAll();
+
     List<BookCopy> findByBookIsbn(String isbn);
+
     Optional<BookCopy> findAvailableByBookIsbn(String isbn);
+
     void delete(UUID id);
+
+//    List<BookCopy> findAvailableCopiesByBookIsbn(String isbn);
+
 }
