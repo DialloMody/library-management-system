@@ -157,4 +157,24 @@ public class LibraryServiceImpl implements LibraryService
 
         return bookCopyRepository.findByBookIsbn(isbn);
     }
+
+    @Override
+    public BookCopy addBookCopy(String isbn)
+    {
+        Objects.requireNonNull(isbn, "ISBN cannot be null.");
+
+        if (isbn.isBlank())
+        {
+            throw new IllegalArgumentException("ISBN cannot be blank.");
+        }
+
+        Book book = bookRepository.findByIsbn(isbn)
+                .orElseThrow(() -> new BookNotFoundException("Book not found."));
+
+        BookCopy bookCopy = new BookCopy(book);
+        bookCopyRepository.save(bookCopy);
+
+        return bookCopy;
+    }
+
 }

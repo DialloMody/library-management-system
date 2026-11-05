@@ -6,6 +6,7 @@ import com.mody.library.controller.dto.CreateBookRequest;
 import com.mody.library.controller.dto.UpdateBookRequest;
 import com.mody.library.exception.BookNotFoundException;
 import com.mody.library.model.Book;
+import com.mody.library.model.BookCopy;
 import com.mody.library.service.BookService;
 import com.mody.library.service.LibraryService;
 import jakarta.validation.Valid;
@@ -71,6 +72,16 @@ public class BookController
         Book savedBook = bookService.add(book);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(savedBook));
+    }
+
+    @PostMapping("/{isbn}/copies")
+    public ResponseEntity<BookCopyResponse>  addBookCopy(@PathVariable String isbn)
+    {
+        BookCopy bookCopy = libraryService.addBookCopy(isbn);
+
+        BookCopyResponse response = new BookCopyResponse(bookCopy.getId(), bookCopy.getStatus());
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PutMapping("/{isbn}")

@@ -26,4 +26,5 @@ public interface LibraryService
 
     List<BookCopy> findBookCopies(String isbn);
 
+    BookCopy addBookCopy(String isbn);
 }

@@ -18,6 +18,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class LibraryServiceImplTest
 {
@@ -626,5 +631,30 @@ public class LibraryServiceImplTest
         assertEquals("ISBN cannot be blank.", e.getMessage());
     }
 
+    @Test
+    void shouldThrowExceptionWhenAddingCopyToNonExistingBook()
+    {
+        String isbn = "9780134685991";
 
+        assertThrows(BookNotFoundException.class, () -> libraryService.addBookCopy(isbn));
+    }
+
+    @Test
+    void shouldThrowExceptionWhenAddingBookCopyWithNullIsbn()
+    {
+        NullPointerException e =
+        assertThrows(NullPointerException.class, () -> libraryService.addBookCopy(null));
+
+        assertEquals("ISBN cannot be null.", e.getMessage());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenAddingBookCopyWhithBlankIsbn()
+    {
+        IllegalArgumentException e =
+        assertThrows(IllegalArgumentException.class,
+                () -> libraryService.addBookCopy(" "));
+
+        assertEquals("ISBN cannot be blank.", e.getMessage());
+    }
 }

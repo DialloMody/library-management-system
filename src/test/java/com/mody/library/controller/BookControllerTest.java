@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -467,4 +468,38 @@ public class BookControllerTest
 
         verify(libraryService).findBookCopies(isbn);
     }
+
+    @Test
+    void shouldCreateBookCopy() throws Exception
+    {
+        String isbn = "9780134685991";
+        UUID copyId = UUID.randomUUID();
+
+        BookCopy bookCopy = new BookCopy(
+                new Book(isbn, "Effective Java", "Joshua Bloch", 2018)
+        );
+
+        when(libraryService.addBookCopy(isbn)).thenReturn(bookCopy);
+
+        mockMvc.perform(post("/api/books/{isbn}/copies", isbn))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(bookCopy.getId().toString()))
+                .andExpect(jsonPath("$.status").value("AVAILABLE"));
+
+        verify(libraryService).addBookCopy(isbn);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenAddingCopyToNonExistingBook() throws Exception
+    {
+        String isbn = "9780134685991";
+
+        when(libraryService.addBookCopy(isbn)).thenThrow(new BookNotFoundException("Book not found."));
+
+        mockMvc.perform(post("/api/books/{isbn}/copies", isbn))
+                .andExpect(status().isNotFound());
+
+        verify(libraryService).addBookCopy(isbn);
+    }
+
 }
