@@ -19,6 +19,7 @@ public class GlobalExceptionHandler
 {
     @ExceptionHandler({
             BookNotFoundException.class,
+            BookCopyNotFoundException.class,
             LoanNotFoundException.class,
             ReservationNotFoundException.class,
             MemberNotFoundException.class

@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 
 import java.util.List;
+import java.util.UUID;
 
 @Validated
 @RestController
@@ -107,6 +108,14 @@ public class BookController
             @NotBlank(message = "ISBN is required.") String isbn )
     {
         bookService.delete(isbn);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{isbn}/copies/{copyId}")
+    public ResponseEntity<Void> deleteBookCopy(@PathVariable String isbn, @PathVariable UUID copyId)
+    {
+        libraryService.deleteBookCopy(isbn, copyId);
 
         return ResponseEntity.noContent().build();
     }

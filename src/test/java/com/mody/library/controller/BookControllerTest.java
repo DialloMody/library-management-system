@@ -1,6 +1,7 @@
 package com.mody.library.controller;
 
 import com.mody.library.exception.BookAlreadyExistsException;
+import com.mody.library.exception.BookCopyNotFoundException;
 import com.mody.library.exception.BookNotFoundException;
 import com.mody.library.model.Book;
 import com.mody.library.model.BookCopy;
@@ -502,4 +503,35 @@ public class BookControllerTest
         verify(libraryService).addBookCopy(isbn);
     }
 
+    @Test
+    void shouldDeleteBookCopy() throws Exception
+    {
+        String isbn = "9780134685991";
+        UUID copyId = UUID.randomUUID();
+
+        doNothing().when(libraryService).deleteBookCopy(isbn, copyId);
+
+        mockMvc.perform( delete("/api/books/{isbn}/copies/{copyId}", isbn, copyId))
+                .andExpect(status().isNoContent());
+
+        verify(libraryService).deleteBookCopy(isbn, copyId);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenDeletingNonExistingBookCopy() throws Exception
+    {
+        String isbn = "9780134685991";
+        UUID copyId = UUID.randomUUID();
+
+        doThrow(new BookCopyNotFoundException("Book copy not found."))
+                .when(libraryService).deleteBookCopy(isbn, copyId);
+
+        mockMvc.perform(delete( "/api/books/{isbn}/copies/{copyId}",
+                isbn,
+                copyId
+        ))
+                .andExpect(status().isNotFound());
+
+        verify(libraryService).deleteBookCopy(isbn, copyId);
+    }
 }

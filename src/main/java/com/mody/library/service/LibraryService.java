@@ -27,4 +27,8 @@ public interface LibraryService
     List<BookCopy> findBookCopies(String isbn);
 
     BookCopy addBookCopy(String isbn);
+
+    void deleteBookCopy(UUID copyId);
+
+    void deleteBookCopy(String isbn, UUID copyId);
 }

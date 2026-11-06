@@ -1,5 +1,6 @@
 package com.mody.library.service;
 
+import com.mody.library.enums.BookCopyStatus;
 import com.mody.library.enums.LoanStatus;
 import com.mody.library.enums.ReservationStatus;
 import com.mody.library.exception.*;
@@ -177,4 +178,49 @@ public class LibraryServiceImpl implements LibraryService
         return bookCopy;
     }
 
+    @Override
+    public void deleteBookCopy(UUID copyId)
+    {
+        Objects.requireNonNull(copyId, "Book copy ID cannot be null.");
+
+        BookCopy bookCopy = bookCopyRepository.findById(copyId)
+                .orElseThrow(() -> new BookCopyNotFoundException("Book copy not found."));
+
+        if (bookCopy.getStatus() != BookCopyStatus.AVAILABLE)
+        {
+            throw new InvalidBookCopyStateException(
+                    "Book copy cannot be deleted when its status is " + bookCopy.getStatus() + ".");
+        }
+
+        bookCopyRepository.delete(copyId);
+    }
+
+    @Override
+    public void deleteBookCopy(String isbn, UUID copyId)
+    {
+        Objects.requireNonNull(isbn, "ISBN cannot be null.");
+        Objects.requireNonNull(copyId, "Book copy ID cannot be null.");
+
+        if (isbn.isBlank())
+        {
+            throw new IllegalArgumentException("ISBN cannot be blank.");
+        }
+
+        BookCopy bookCopy = bookCopyRepository.findById(copyId)
+                .orElseThrow(() -> new BookCopyNotFoundException("Book copy not found."));
+
+        if (!bookCopy.getBook().getIsbn().equals(isbn))
+        {
+            throw new IllegalArgumentException("Book copy does not belong to the specified book.");
+        }
+
+        if (bookCopy.getStatus() != BookCopyStatus.AVAILABLE)
+        {
+            throw new InvalidBookCopyStateException(
+                    "Book copy cannot be deleted when its stattus is " +  bookCopy.getStatus() + "."
+            );
+        }
+
+        bookCopyRepository.delete(copyId);
+    }
 }

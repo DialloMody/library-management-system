@@ -657,4 +657,72 @@ public class LibraryServiceImplTest
 
         assertEquals("ISBN cannot be blank.", e.getMessage());
     }
+
+    @Test
+    void shouldDeleteBookCopy()
+    {
+        String isbn = "9780134685991";
+
+        Book book = new Book(isbn, "Effective Java", "Joshua Bloch", 2018);
+        BookCopy bookCopy = new BookCopy(book);
+
+        bookCopyRepository.save(bookCopy);
+
+        libraryService.deleteBookCopy(bookCopy.getId());
+
+        assertTrue(bookCopyRepository.findById(bookCopy.getId()).isEmpty());
+    }
+
+    @Test
+    void shouldNotDeleteBorrowedBookCopy()
+    {
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        BookCopy bookCopy = new BookCopy(book);
+        bookCopy.borrow();
+        bookCopyRepository.save(bookCopy);
+
+        assertThrows(InvalidBookCopyStateException.class,
+                () -> libraryService.deleteBookCopy(bookCopy.getId()));
+
+        assertTrue(bookCopyRepository.findById(bookCopy.getId()).isPresent());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenDeletingNonExistingBookCopy()
+    {
+        UUID copyId = UUID.randomUUID();
+
+        assertThrows(
+                BookCopyNotFoundException.class,
+                () -> libraryService.deleteBookCopy(copyId)
+        );
+    }
+
+    @Test
+    void shouldNotDeleteBookCopyWhenIsbnDoesNotMatch()
+    {
+        Book bookA = new Book(
+                "9780134685991", "Effective Java", "Joshua Bloch", 2018
+        );
+
+        Book bookB = new Book(
+                "9780132350884", "Clean Code", "Robert C. Martin", 2008
+        );
+
+        BookCopy bookCopy = new BookCopy(bookB);
+        bookCopyRepository.save(bookCopy);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> libraryService.deleteBookCopy(bookA.getIsbn(), bookCopy.getId())
+        );
+
+        assertTrue(bookCopyRepository.findById(bookCopy.getId()).isPresent());
+    }
 }
