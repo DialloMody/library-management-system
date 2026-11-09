@@ -101,5 +101,4 @@ public class BookCopy {
     {
         return new BookCopy(id,book,status);
     }
-
 }

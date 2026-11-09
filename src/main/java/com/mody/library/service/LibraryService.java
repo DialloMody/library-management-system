@@ -31,4 +31,6 @@ public interface LibraryService
     void deleteBookCopy(UUID copyId);
 
     void deleteBookCopy(String isbn, UUID copyId);
+
+    void markBookCopyAsLost(UUID copyId);
 }

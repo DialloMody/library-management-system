@@ -223,4 +223,18 @@ public class LibraryServiceImpl implements LibraryService
 
         bookCopyRepository.delete(copyId);
     }
+
+    @Override
+    public void markBookCopyAsLost(UUID copyId)
+    {
+        Objects.requireNonNull(copyId, "Book copy ID cannot be null.");
+
+        BookCopy bookCopy = bookCopyRepository.findById(copyId)
+                .orElseThrow(() -> new BookCopyNotFoundException("Book copy not found."));
+
+        bookCopy.markAsLost();
+
+        bookCopyRepository.save(bookCopy);
+    }
+
 }

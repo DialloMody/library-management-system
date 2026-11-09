@@ -120,6 +120,15 @@ public class BookController
         return ResponseEntity.noContent().build();
     }
 
+    @PatchMapping("/{isbn}/copies/{copyId}/lost")
+    public ResponseEntity<Void> markBookCopyAsLost(@PathVariable String isbn,
+                                                   @PathVariable UUID copyId)
+    {
+        libraryService.markBookCopyAsLost(copyId);
+
+        return ResponseEntity.noContent().build();
+    }
+
     private BookResponse toResponse(Book book)
     {
         return new BookResponse(

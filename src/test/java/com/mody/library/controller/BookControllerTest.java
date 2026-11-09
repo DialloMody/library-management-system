@@ -534,4 +534,34 @@ public class BookControllerTest
 
         verify(libraryService).deleteBookCopy(isbn, copyId);
     }
+
+    @Test
+    void shouldMarkBookCopyAsLost() throws Exception
+    {
+        String isbn = "9780134685991";
+
+        UUID copyId = UUID.randomUUID();
+
+        doNothing().when(libraryService).markBookCopyAsLost(copyId);
+
+        mockMvc.perform(patch("/api/books/{isbn}/copies/{copyId}/lost", isbn, copyId))
+                .andExpect(status().isNoContent());
+
+        verify(libraryService).markBookCopyAsLost(copyId);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenMarkingNonExistingBookCopyAsLost() throws Exception
+    {
+        String isbn = "9780134685991";
+        UUID copyId = UUID.randomUUID();
+
+        doThrow(new BookCopyNotFoundException("Book copy not found."))
+                .when(libraryService).markBookCopyAsLost(copyId);
+
+        mockMvc.perform(patch("/api/books/{isbn}/copies/{copyId}/lost", isbn, copyId))
+                .andExpect(status().isNotFound());
+
+        verify(libraryService).markBookCopyAsLost(copyId);
+    }
 }

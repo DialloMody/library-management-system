@@ -725,4 +725,41 @@ public class LibraryServiceImplTest
 
         assertTrue(bookCopyRepository.findById(bookCopy.getId()).isPresent());
     }
+
+    @Test
+    void shouldMarkBookCopyAsLost()
+    {
+        Book book = new Book("9780134685991", "Effective Java", "Joshua Bloch", 2018);
+        bookRepository.save(book);
+
+        BookCopy bookCopy = new BookCopy(book);
+        bookCopyRepository.save(bookCopy);
+
+        libraryService.markBookCopyAsLost(bookCopy.getId());
+
+        BookCopy updateBookCopy = bookCopyRepository.findById(bookCopy.getId()).orElseThrow();
+
+        assertEquals(BookCopyStatus.LOST, updateBookCopy.getStatus());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenMarkingNonExistingBookCopyAsLost()
+    {
+        UUID copyId = UUID.randomUUID();
+
+        assertThrows(
+                BookCopyNotFoundException.class,
+                    () -> libraryService.markBookCopyAsLost(copyId)
+        );
+    }
+
+    @Test
+    void shouldThrowExceptionWhenMarkingBookCopyAsLostWithNullId()
+    {
+        NullPointerException e = assertThrows(
+                NullPointerException.class, () -> libraryService.markBookCopyAsLost(null)
+        );
+
+        assertEquals("Book copy ID cannot be null.", e.getMessage());
+    }
 }
