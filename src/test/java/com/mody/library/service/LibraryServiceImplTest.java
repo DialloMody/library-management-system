@@ -762,4 +762,59 @@ public class LibraryServiceImplTest
 
         assertEquals("Book copy ID cannot be null.", e.getMessage());
     }
+
+    @Test
+    void shouldFindReservationById()
+    {
+        Member member = new Member(
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "978-0747532699",
+                "Harry Potter and the Philosopher's Stone",
+                "J.K. Rowling",
+                1997
+        );
+
+        Reservation reservation = new Reservation(
+                member,
+                book,
+                LocalDate.of(2026,10,19),
+                clock
+        );
+
+        reservationRepository.save(reservation);
+
+        Reservation foundReservation = libraryService
+                .findReservationById(reservation.getId())
+                .orElseThrow();
+
+        assertEquals(reservation.getId(), foundReservation.getId());
+        assertEquals(member.getId(), foundReservation.getMember().getId());
+        assertEquals(book.getIsbn(), foundReservation.getBook().getIsbn());
+        assertEquals(ReservationStatus.ACTIVE, foundReservation.getStatus());
+    }
+
+    @Test
+    void shouldReturnEmptyWhenReservationDoesNotExist()
+    {
+        UUID reservationId = UUID.randomUUID();
+
+        Optional<Reservation> result = libraryService.findReservationById(reservationId);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenFindingReservationWithNullId()
+    {
+        NullPointerException exception = assertThrows(
+                NullPointerException.class, () -> libraryService.findReservationById(null)
+        );
+
+        assertEquals("Reservation ID cannot be null.", exception.getMessage());
+    }
 }

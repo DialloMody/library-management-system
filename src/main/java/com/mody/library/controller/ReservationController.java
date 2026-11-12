@@ -2,6 +2,7 @@ package com.mody.library.controller;
 
 import com.mody.library.controller.dto.ReservationResponse;
 import com.mody.library.controller.dto.ReserveBookRequest;
+import com.mody.library.exception.ReservationNotFoundException;
 import com.mody.library.model.Reservation;
 import com.mody.library.service.LibraryService;
 import jakarta.validation.Valid;
@@ -20,6 +21,15 @@ public class ReservationController
     public ReservationController(LibraryService libraryService)
     {
         this.libraryService = libraryService;
+    }
+
+    @GetMapping("/{reservationId}")
+    public ResponseEntity<ReservationResponse> findByReservationId(@PathVariable UUID reservationId)
+    {
+        Reservation reservation = libraryService.findReservationById(reservationId)
+                .orElseThrow(() -> new ReservationNotFoundException("Reservation not found."));
+
+        return ResponseEntity.ok(toResponse(reservation));
     }
 
     @PostMapping

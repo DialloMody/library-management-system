@@ -237,4 +237,12 @@ public class LibraryServiceImpl implements LibraryService
         bookCopyRepository.save(bookCopy);
     }
 
+    @Override
+    public Optional<Reservation> findReservationById(UUID reservationId)
+    {
+        Objects.requireNonNull(reservationId, "Reservation ID cannot be null.");
+
+        return reservationRepository.findById(reservationId);
+    }
+
 }

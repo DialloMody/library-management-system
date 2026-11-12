@@ -33,4 +33,6 @@ public interface LibraryService
     void deleteBookCopy(String isbn, UUID copyId);
 
     void markBookCopyAsLost(UUID copyId);
+
+    Optional<Reservation> findReservationById(UUID id);
 }

@@ -8,6 +8,9 @@ import com.mody.library.model.Book;
 import com.mody.library.model.Member;
 import com.mody.library.model.Reservation;
 import com.mody.library.service.LibraryService;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,17 +18,21 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.hamcrest.core.IsNull.nullValue;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ReservationController.class)
+@Import(ReservationControllerTest.TestConfig.class)
 public class ReservationControllerTest
 {
     @Autowired
@@ -33,6 +40,18 @@ public class ReservationControllerTest
 
     @MockitoBean
     private LibraryService libraryService;
+
+    @Autowired
+    private Clock clock;
+
+    @TestConfiguration
+    static class TestConfig {
+
+        @Bean
+        Clock clock() {
+            return Clock.systemUTC();
+        }
+    }
 
     @Test
     void shouldReserveBook() throws Exception
@@ -257,4 +276,43 @@ public class ReservationControllerTest
 
         verifyNoInteractions(libraryService);
     }
+
+    @Test
+    void shouldFindReservationById() throws Exception
+    {
+        UUID reservationId = UUID.randomUUID();
+        UUID memberId = UUID.randomUUID();
+
+        Reservation reservation = new Reservation(
+                Member.reconstitute(
+                        memberId,
+                        "John Smith",
+                        "john@example.com",
+                        MemberType.STANDARD
+                ),
+                new Book(
+                        "978-0747532699",
+                        "Harry Potter and the Philosopher's Stone",
+                        "J.K. Rowling",
+                        1997
+                ),
+                LocalDate.of(2026, 10, 19),
+                Clock.systemUTC()
+        );
+
+        when(libraryService.findReservationById(reservationId))
+                .thenReturn(Optional.of(reservation));
+
+        mockMvc.perform(get("/api/reservations/{reservationId}", reservationId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(reservation.getId().toString()))
+                .andExpect(jsonPath("$.memberId").value(memberId.toString()))
+                .andExpect(jsonPath("$.isbn").value("978-0747532699"))
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.reservedAt").value("2026-10-19"))
+                .andExpect(jsonPath("$.cancelledAt").value(nullValue()));
+
+        verify(libraryService).findReservationById(reservationId);
+    }
+
 }
