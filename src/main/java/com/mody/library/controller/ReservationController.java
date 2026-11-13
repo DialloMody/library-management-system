@@ -42,6 +42,16 @@ public class ReservationController
                 .toList();
     }
 
+    @GetMapping("/member/{memberId}")
+    public List<ReservationResponse> findReservationsByMemberId(
+            @PathVariable UUID memberId)
+    {
+        return libraryService.findReservationsByMemberId(memberId)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
     @PostMapping
     public ResponseEntity<ReservationResponse> reserveBook(@Valid @RequestBody ReserveBookRequest request)
     {

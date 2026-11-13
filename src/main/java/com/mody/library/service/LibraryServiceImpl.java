@@ -251,4 +251,11 @@ public class LibraryServiceImpl implements LibraryService
         return reservationRepository.findAll();
     }
 
+    @Override
+    public List<Reservation> findReservationsByMemberId(UUID memberId)
+    {
+        Objects.requireNonNull(memberId, "Member ID cannot be null.");
+        return reservationRepository.findByMemberId(memberId);
+    }
+
 }

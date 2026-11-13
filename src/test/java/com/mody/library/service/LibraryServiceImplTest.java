@@ -844,4 +844,36 @@ public class LibraryServiceImplTest
         assertEquals(1, result.size());
         assertEquals(reservation, result.get(0));
     }
+
+    @Test
+    void shouldFindReservationsByMemberId()
+    {
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
+                "John Doe",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        Reservation reservation = new Reservation(
+                member,
+                book,
+                LocalDate.now(clock),
+                clock
+        );
+
+        reservationRepository.save(reservation);
+
+        List<Reservation> result = libraryService.findReservationsByMemberId(member.getId());
+
+        assertEquals(1, result.size());
+        assertEquals(reservation, result.get(0));
+    }
 }

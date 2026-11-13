@@ -37,4 +37,6 @@ public interface LibraryService
     Optional<Reservation> findReservationById(UUID id);
 
     List<Reservation> findAllReservations();
+
+    List<Reservation> findReservationsByMemberId(UUID memberId);
 }
