@@ -35,4 +35,6 @@ public interface LibraryService
     void markBookCopyAsLost(UUID copyId);
 
     Optional<Reservation> findReservationById(UUID id);
+
+    List<Reservation> findAllReservations();
 }

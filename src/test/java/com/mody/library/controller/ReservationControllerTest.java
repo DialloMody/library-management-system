@@ -20,9 +20,11 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.core.IsNull.nullValue;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.*;
@@ -313,6 +315,38 @@ public class ReservationControllerTest
                 .andExpect(jsonPath("$.cancelledAt").value(nullValue()));
 
         verify(libraryService).findReservationById(reservationId);
+    }
+
+    @Test
+    void shouldFindAllReservations() throws Exception
+    {
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
+                "John Doe",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book("9780134685991", "Effective Java", "Joshua Bloch", 2018);
+
+        Reservation reservation = new Reservation(
+                member,
+                book,
+                LocalDate.now(),
+                Clock.systemUTC()
+        );
+
+        when(libraryService.findAllReservations()).thenReturn(List.of(reservation));
+
+        mockMvc.perform(get("/api/reservations"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].id").value(reservation.getId().toString()))
+                .andExpect(jsonPath("$[0].memberId").value(member.getId().toString()))
+                .andExpect(jsonPath("$[0].isbn").value(book.getIsbn()))
+                .andExpect(jsonPath("$[0].status").value("ACTIVE"));
+
+        verify(libraryService).findAllReservations();
     }
 
 }

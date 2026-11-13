@@ -245,4 +245,10 @@ public class LibraryServiceImpl implements LibraryService
         return reservationRepository.findById(reservationId);
     }
 
+    @Override
+    public List<Reservation> findAllReservations()
+    {
+        return reservationRepository.findAll();
+    }
+
 }

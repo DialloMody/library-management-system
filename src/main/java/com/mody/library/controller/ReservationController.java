@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -30,6 +31,15 @@ public class ReservationController
                 .orElseThrow(() -> new ReservationNotFoundException("Reservation not found."));
 
         return ResponseEntity.ok(toResponse(reservation));
+    }
+
+    @GetMapping
+    public List<ReservationResponse> findAllReservations()
+    {
+        return libraryService.findAllReservations()
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     @PostMapping
