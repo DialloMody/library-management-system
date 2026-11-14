@@ -6,13 +6,16 @@ import com.mody.library.exception.ReservationNotFoundException;
 import com.mody.library.model.Reservation;
 import com.mody.library.service.LibraryService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
 
+@Validated
 @RestController
 @RequestMapping("/api/reservations")
 public class ReservationController
@@ -54,7 +57,7 @@ public class ReservationController
 
     @GetMapping("/book/{isbn}")
     public List<ReservationResponse> findReservationsByBookIsbn(
-            @PathVariable String isbn)
+            @PathVariable @NotBlank String isbn)
     {
         return libraryService.findReservationsByBookIsbn(isbn)
                 .stream()

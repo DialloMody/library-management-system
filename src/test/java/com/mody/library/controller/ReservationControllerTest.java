@@ -217,7 +217,7 @@ public class ReservationControllerTest
     }
 
     @Test
-    void shouldReturnBadRequestWhenIsbnIsBlank() throws Exception
+    void shouldReturnBadRequestWhenCreatingReservationWithBlankIsbn() throws Exception
     {
         String requestBody = """
                 {
@@ -423,6 +423,24 @@ public class ReservationControllerTest
                 .andExpect(jsonPath("$[0].status").value("ACTIVE"));
 
         verify(libraryService).findReservationsByBookIsbn(book.getIsbn());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenMemberIdIsInvalid() throws Exception
+    {
+        mockMvc.perform(get("/api/reservations/member/not-a-uuid"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(libraryService);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenFindingReservationsByBookWithBlankIsbn() throws Exception
+    {
+        mockMvc.perform(get("/api/reservations/book/{isbn}", " "))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(libraryService);
     }
 
 }
