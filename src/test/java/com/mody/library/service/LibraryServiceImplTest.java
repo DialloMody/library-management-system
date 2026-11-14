@@ -876,4 +876,69 @@ public class LibraryServiceImplTest
         assertEquals(1, result.size());
         assertEquals(reservation, result.get(0));
     }
+
+    @Test
+    void shouldThrowExceptionWhenFindingReservationsWithNullMemberId()
+    {
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> libraryService.findReservationsByMemberId(null)
+        );
+
+        assertEquals("Member ID cannot be null.", exception.getMessage());
+    }
+
+    @Test
+    void shouldFindReservationsByBookIsbn()
+    {
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
+                "John Doe",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        Reservation reservation = new Reservation(
+                member,
+                book,
+                LocalDate.now(clock),
+                clock
+        );
+
+        reservationRepository.save(reservation);
+
+        List<Reservation> result = libraryService.findReservationsByBookIsbn(book.getIsbn());
+
+        assertEquals(1, result.size());
+        assertEquals(reservation, result.get(0));
+    }
+
+    @Test
+    void shouldThrowExceptionWhenFindingReservationsWithNullIsbn()
+    {
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> libraryService.findReservationsByBookIsbn(null)
+        );
+
+        assertEquals("ISBN cannot be null.", exception.getMessage());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenFindingReservationsWithBlankIsbn()
+    {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> libraryService.findReservationsByBookIsbn(" ")
+        );
+
+        assertEquals("ISBN cannot be blank.", exception.getMessage());
+    }
 }

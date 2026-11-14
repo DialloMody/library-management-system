@@ -52,6 +52,16 @@ public class ReservationController
                 .toList();
     }
 
+    @GetMapping("/book/{isbn}")
+    public List<ReservationResponse> findReservationsByBookIsbn(
+            @PathVariable String isbn)
+    {
+        return libraryService.findReservationsByBookIsbn(isbn)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
     @PostMapping
     public ResponseEntity<ReservationResponse> reserveBook(@Valid @RequestBody ReserveBookRequest request)
     {

@@ -387,4 +387,42 @@ public class ReservationControllerTest
         verify(libraryService).findReservationsByMemberId(member.getId());
     }
 
+    @Test
+    void shouldFindReservationsByBookIsbn() throws Exception
+    {
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
+                "John Doe",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        Reservation reservation = new Reservation(
+                member,
+                book,
+                LocalDate.now(),
+                Clock.systemUTC()
+        );
+
+        when(libraryService.findReservationsByBookIsbn(book.getIsbn()))
+                .thenReturn(List.of(reservation));
+
+        mockMvc.perform(get("/api/reservations/book/{isbn}", book.getIsbn()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(reservation.getId().toString()))
+                .andExpect(jsonPath("$[0].memberId").value(member.getId().toString()))
+                .andExpect(jsonPath("$[0].isbn").value(book.getIsbn()))
+                .andExpect(jsonPath("$[0].status").value("ACTIVE"));
+
+        verify(libraryService).findReservationsByBookIsbn(book.getIsbn());
+    }
+
 }

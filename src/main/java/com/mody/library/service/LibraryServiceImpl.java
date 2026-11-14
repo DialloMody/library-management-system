@@ -258,4 +258,16 @@ public class LibraryServiceImpl implements LibraryService
         return reservationRepository.findByMemberId(memberId);
     }
 
+    @Override
+    public List<Reservation> findReservationsByBookIsbn(String isbn)
+    {
+        Objects.requireNonNull(isbn, "ISBN cannot be null.");
+
+        if (isbn.isBlank()) {
+            throw new IllegalArgumentException("ISBN cannot be blank.");
+        }
+
+        return reservationRepository.findByBookIsbn(isbn);
+    }
+
 }
