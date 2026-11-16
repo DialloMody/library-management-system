@@ -1,6 +1,7 @@
 package com.mody.library.controller;
 
 import com.mody.library.enums.MemberType;
+import com.mody.library.enums.ReservationStatus;
 import com.mody.library.exception.BookNotFoundException;
 import com.mody.library.exception.MemberNotFoundException;
 import com.mody.library.exception.ReservationNotFoundException;
@@ -513,5 +514,74 @@ public class ReservationControllerTest
                         "be fulfilled when its status is FULFILLED."));
 
         verify(libraryService).fulfillReservation(reservationId);
+    }
+
+    @Test
+    void shouldFindReservationByStatus() throws Exception
+    {
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
+                "John Doe",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        Reservation reservation = new Reservation(
+                member,
+                book,
+                LocalDate.now(),
+                Clock.systemUTC()
+        );
+
+        when(libraryService.findReservationsByStatus(reservation.getStatus()))
+                .thenReturn(List.of(reservation));
+
+        mockMvc.perform(get("/api/reservations/status/{status}", "ACTIVE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(reservation.getId().toString()))
+                .andExpect(jsonPath("$[0].memberId").value(reservation.getMember().getId().toString()))
+                .andExpect(jsonPath("$[0].isbn").value(reservation.getBook().getIsbn()))
+                .andExpect(jsonPath("$[0].status").value("ACTIVE"));
+
+        verify(libraryService).findReservationsByStatus(ReservationStatus.ACTIVE);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenReservationStatusIsInvalid() throws Exception
+    {
+        mockMvc.perform(get("/api/reservations/status/{status}", "UNKNOWN"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(libraryService);
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoReservationMatchStatus() throws Exception
+    {
+        when(libraryService.findReservationsByStatus(ReservationStatus.ACTIVE))
+                .thenReturn(List.of());
+
+        mockMvc.perform(get("/api/reservations/status/{status}", "ACTIVE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        verify(libraryService).findReservationsByStatus(ReservationStatus.ACTIVE);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenReservationStatusIsMissing() throws Exception
+    {
+        mockMvc.perform(get("/api/reservations/status/"))
+                .andExpect(status().isNotFound());
+
+        verifyNoInteractions(libraryService);
     }
 }

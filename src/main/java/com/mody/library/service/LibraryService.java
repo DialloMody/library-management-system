@@ -1,6 +1,7 @@
 package com.mody.library.service;
 
 import com.mody.library.controller.dto.BookResponse;
+import com.mody.library.enums.ReservationStatus;
 import com.mody.library.model.Book;
 import com.mody.library.model.BookCopy;
 import com.mody.library.model.Loan;
@@ -43,4 +44,6 @@ public interface LibraryService
     List<Reservation> findReservationsByBookIsbn(String isbn);
 
     void fulfillReservation(UUID reservationId);
+
+    List<Reservation> findReservationsByStatus(ReservationStatus status);
 }

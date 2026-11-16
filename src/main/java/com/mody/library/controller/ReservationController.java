@@ -2,6 +2,7 @@ package com.mody.library.controller;
 
 import com.mody.library.controller.dto.ReservationResponse;
 import com.mody.library.controller.dto.ReserveBookRequest;
+import com.mody.library.enums.ReservationStatus;
 import com.mody.library.exception.ReservationNotFoundException;
 import com.mody.library.model.Reservation;
 import com.mody.library.service.LibraryService;
@@ -60,6 +61,16 @@ public class ReservationController
             @PathVariable @NotBlank String isbn)
     {
         return libraryService.findReservationsByBookIsbn(isbn)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @GetMapping("/status/{status}")
+    public List<ReservationResponse> findReservationsByStatus(
+            @PathVariable ReservationStatus status)
+    {
+        return libraryService.findReservationsByStatus(status)
                 .stream()
                 .map(this::toResponse)
                 .toList();

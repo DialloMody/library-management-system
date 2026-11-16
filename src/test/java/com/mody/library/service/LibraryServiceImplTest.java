@@ -1074,4 +1074,55 @@ public class LibraryServiceImplTest
                 exception.getMessage());
     }
 
+    @Test
+    void shouldFindReservationByStatus()
+    {
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
+                "John Doe",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        Reservation activeReservation = new Reservation(
+                member,
+                book,
+                LocalDate.now(clock),
+                clock
+        );
+
+        Reservation cancelledReservation = new Reservation(
+                member,
+                book,
+                LocalDate.now(clock),
+                clock
+        );
+
+        cancelledReservation.cancel();
+
+        reservationRepository.save(activeReservation);
+        reservationRepository.save(cancelledReservation);
+
+        List<Reservation> result =
+                libraryService.findReservationsByStatus(ReservationStatus.ACTIVE);
+
+        assertEquals(1, result.size());
+        assertEquals(activeReservation, result.get(0));
+    }
+
+    @Test
+    void shouldThrowExceptionWhenFindingReservationsWithNullStatus()
+    {
+        NullPointerException exception = assertThrows(NullPointerException.class,
+                () -> libraryService.findReservationsByStatus(null));
+
+        assertEquals("Reservation status cannot be null.", exception.getMessage());
+    }
 }

@@ -282,4 +282,12 @@ public class LibraryServiceImpl implements LibraryService
         reservationRepository.save(reservation);
     }
 
+    @Override
+    public List<Reservation> findReservationsByStatus(ReservationStatus status)
+    {
+        Objects.requireNonNull(status, "Reservation status cannot be null.");
+
+        return reservationRepository.findAllByStatus(status);
+    }
+
 }
