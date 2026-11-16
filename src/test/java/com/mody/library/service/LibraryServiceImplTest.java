@@ -941,4 +941,137 @@ public class LibraryServiceImplTest
 
         assertEquals("ISBN cannot be blank.", exception.getMessage());
     }
+
+    @Test
+    void shouldFulfillReservation()
+    {
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
+                "John Doe",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        Reservation reservation = new Reservation(
+                member,
+                book,
+                LocalDate.now(clock),
+                clock
+        );
+
+        reservationRepository.save(reservation);
+
+        libraryService.fulfillReservation(reservation.getId());
+
+        Reservation updatedReservation = reservationRepository
+                .findById(reservation.getId())
+                .orElseThrow();
+
+        assertEquals(ReservationStatus.FULFILLED, updatedReservation.getStatus());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenFulfillingNonExistentReservation()
+    {
+        UUID reservationId = UUID.randomUUID();
+
+        ReservationNotFoundException exception = assertThrows(
+                ReservationNotFoundException.class,
+                () -> libraryService.fulfillReservation(reservationId)
+        );
+
+        assertEquals("Reservation not found.", exception.getMessage());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenFulfillingReservationWithNull()
+    {
+        NullPointerException e = assertThrows(
+                NullPointerException.class,
+                () -> libraryService.fulfillReservation(null)
+        );
+
+        assertEquals("Reservation ID cannot be null.", e.getMessage());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenFulfillingCancelledReservation()
+    {
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
+                "John Doe",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        Reservation reservation = new Reservation(
+                member,
+                book,
+                LocalDate.now(clock),
+                clock
+        );
+
+        reservation.cancel();
+        reservationRepository.save(reservation);
+
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> libraryService.fulfillReservation(reservation.getId())
+        );
+
+        assertEquals("Reservation cannot be fulfilled when its status is CANCELLED.",
+                exception.getMessage());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenFulfillingAlreadyFulfilledReservation()
+    {
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
+                "John Doe",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        Reservation reservation = new Reservation(
+                member,
+                book,
+                LocalDate.now(clock),
+                clock
+        );
+
+        reservation.fulfill();
+
+        reservationRepository.save(reservation);
+
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> libraryService.fulfillReservation(reservation.getId())
+        );
+
+        assertEquals("Reservation cannot be fulfilled when its status is FULFILLED.",
+                exception.getMessage());
+    }
+
 }

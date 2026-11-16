@@ -37,7 +37,8 @@ public class GlobalExceptionHandler
 
     @ExceptionHandler({
             BookNotAvailableException.class,
-            BookAlreadyExistsException.class
+            BookAlreadyExistsException.class,
+            IllegalStateException.class
     })
     public ResponseEntity<ErrorResponse> handleBookNotAvailable(
             RuntimeException exception)
@@ -94,4 +95,5 @@ public class GlobalExceptionHandler
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
+
 }

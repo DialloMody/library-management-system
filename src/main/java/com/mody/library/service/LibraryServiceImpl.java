@@ -270,4 +270,16 @@ public class LibraryServiceImpl implements LibraryService
         return reservationRepository.findByBookIsbn(isbn);
     }
 
+    @Override
+    public void fulfillReservation(UUID reservationId)
+    {
+        Objects.requireNonNull(reservationId, "Reservation ID cannot be null.");
+
+        Reservation reservation = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new ReservationNotFoundException("Reservation not found."));
+
+        reservation.fulfill();
+        reservationRepository.save(reservation);
+    }
+
 }

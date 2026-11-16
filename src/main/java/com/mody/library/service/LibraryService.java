@@ -41,4 +41,6 @@ public interface LibraryService
     List<Reservation> findReservationsByMemberId(UUID memberId);
 
     List<Reservation> findReservationsByBookIsbn(String isbn);
+
+    void fulfillReservation(UUID reservationId);
 }

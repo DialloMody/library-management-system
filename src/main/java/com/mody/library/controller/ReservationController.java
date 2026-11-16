@@ -79,9 +79,17 @@ public class ReservationController
     }
 
     @PostMapping("/{reservationId}/cancel")
-    public ResponseEntity<Void>  cancelReservation(@PathVariable("reservationId") UUID reservationId)
+    public ResponseEntity<Void> cancelReservation(@PathVariable("reservationId") UUID reservationId)
     {
         libraryService.cancelReservation(reservationId);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{reservationId}/fulfill")
+    public ResponseEntity<Void> fulfillReservation(@PathVariable UUID reservationId)
+    {
+        libraryService.fulfillReservation(reservationId);
 
         return ResponseEntity.noContent().build();
     }

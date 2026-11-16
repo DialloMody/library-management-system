@@ -443,4 +443,75 @@ public class ReservationControllerTest
         verifyNoInteractions(libraryService);
     }
 
+    @Test
+    void shouldFulfillReservation() throws Exception
+    {
+        UUID reservationId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/reservations/{reservationId}/fulfill", reservationId))
+                .andExpect(status().isNoContent());
+
+        verify(libraryService).fulfillReservation(reservationId);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenFulfillingNonexistentReservation() throws Exception
+    {
+        UUID reservationId = UUID.randomUUID();
+
+        doThrow(new ReservationNotFoundException("Reservation not found."))
+                .when(libraryService)
+                .fulfillReservation(reservationId);
+
+        mockMvc.perform(post("/api/reservations/{reservationId}/fulfill", reservationId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message").value("Reservation not found."));
+
+        verify(libraryService).fulfillReservation(reservationId);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenFulfillingReservationWithInvalid() throws Exception
+    {
+        mockMvc.perform(post("/api/reservations/{reservationId}/fulfill", "invalid-uuid"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(libraryService);
+    }
+
+    @Test
+    void shouldReturnConflictWhenFulfillingCancelledReservation() throws Exception
+    {
+        UUID reservationId = UUID.randomUUID();
+
+        doThrow(new IllegalStateException("Reservation cannot be fulfilled when its status is CANCELLED."))
+                .when(libraryService)
+                .fulfillReservation(reservationId);
+
+        mockMvc.perform(post("/api/reservations/{reservationId}/fulfill", reservationId))
+                .andExpect(status().isConflict());
+
+        verify(libraryService).fulfillReservation(reservationId);
+    }
+
+    @Test
+    void shouldReturnConflictWhenFulfillingAlreadyFulfilledReservation() throws Exception
+    {
+        UUID reservationId = UUID.randomUUID();
+
+        doThrow(new IllegalStateException("" +
+                "Reservation cannot be fulfilled when its status is FULFILLED."))
+                .when(libraryService).fulfillReservation(reservationId);
+
+        mockMvc.perform(post("/api/reservations/{reservationId}/fulfill", reservationId))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.error").value("Conflict"))
+                .andExpect(jsonPath("$.message").value("Reservation cannot " +
+                        "be fulfilled when its status is FULFILLED."));
+
+        verify(libraryService).fulfillReservation(reservationId);
+    }
 }
