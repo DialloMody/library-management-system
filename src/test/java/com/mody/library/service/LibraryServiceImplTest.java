@@ -1173,4 +1173,59 @@ public class LibraryServiceImplTest
 
         assertTrue(result.isEmpty());
     }
+
+    @Test
+    void shouldFindAllLoans()
+    {
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
+                "John Doe",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        BookCopy firstCopy = new BookCopy(book);
+        BookCopy secondCopy = new BookCopy(book);
+
+        Loan firstLoan = new Loan(
+                member,
+                firstCopy,
+                LocalDate.now(clock),
+                LocalDate.now(clock).plusDays(14),
+                clock
+        );
+
+        Loan secondLoan = new Loan(
+                member,
+                secondCopy,
+                LocalDate.now(clock),
+                LocalDate.now(clock).plusDays(14),
+                clock
+        );
+
+        loanRepository.save(firstLoan);
+        loanRepository.save(secondLoan);
+
+        List<Loan> result = libraryService.findAllLoans();
+
+        assertEquals(2, result.size());
+        assertTrue(result.contains(firstLoan));
+        assertTrue(result.contains(secondLoan));
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoLoansExist()
+    {
+        List<Loan> result = libraryService.findAllLoans();
+
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+    }
 }

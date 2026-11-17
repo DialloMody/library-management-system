@@ -48,4 +48,6 @@ public interface LibraryService
     List<Reservation> findReservationsByStatus(ReservationStatus status);
 
     Optional<Loan> findLoanById(UUID loanId);
+
+    List<Loan> findAllLoans();
 }

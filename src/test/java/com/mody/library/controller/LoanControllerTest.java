@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -266,6 +267,70 @@ public class LoanControllerTest
                 .andExpect(status().isNotFound());
 
         verify(libraryService).findLoanById(unknownLoanId);
+    }
+
+    @Test
+    void shouldFindAllLoans() throws Exception
+    {
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "978-0747532699",
+                "Harry Potter and the Philosopher's Stone",
+                "J.K. Rowling",
+                1997
+        );
+
+        BookCopy firstCopy = new BookCopy(book);
+        BookCopy secondCopy = new BookCopy(book);
+
+        Loan firstLoan = new Loan(
+                member,
+                firstCopy,
+                LocalDate.of(2026, 10, 8),
+                LocalDate.of(2026, 10, 22),
+                Clock.systemUTC()
+        );
+
+        Loan secondLoan = new Loan(
+                member,
+                secondCopy,
+                LocalDate.of(2026, 10, 9),
+                LocalDate.of(2026, 10, 23),
+                Clock.systemUTC()
+        );
+
+        when(libraryService.findAllLoans())
+                .thenReturn(List.of(firstLoan, secondLoan));
+
+        mockMvc.perform(get("/api/loans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(firstLoan.getId().toString()))
+                .andExpect(jsonPath("$[1].id").value(secondLoan.getId().toString()))
+                .andExpect(jsonPath("$[0].status").value("ACTIVE"))
+                .andExpect(jsonPath("$[1].status").value("ACTIVE"));
+
+        verify(libraryService).findAllLoans();
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoLoansExist() throws Exception
+    {
+        when(libraryService.findAllLoans())
+                .thenReturn(List.of());
+
+        mockMvc.perform(get("/api/loans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        verify(libraryService).findAllLoans();
     }
 
 }

@@ -298,4 +298,10 @@ public class LibraryServiceImpl implements LibraryService
         return loanRepository.findById(loanId);
     }
 
+    @Override
+    public List<Loan> findAllLoans()
+    {
+        return loanRepository.findAll();
+    }
+
 }
