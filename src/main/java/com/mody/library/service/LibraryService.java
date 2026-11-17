@@ -46,4 +46,6 @@ public interface LibraryService
     void fulfillReservation(UUID reservationId);
 
     List<Reservation> findReservationsByStatus(ReservationStatus status);
+
+    Optional<Loan> findLoanById(UUID loanId);
 }

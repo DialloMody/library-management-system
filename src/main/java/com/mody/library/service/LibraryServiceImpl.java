@@ -290,4 +290,12 @@ public class LibraryServiceImpl implements LibraryService
         return reservationRepository.findAllByStatus(status);
     }
 
+    @Override
+    public Optional<Loan> findLoanById(UUID loanId)
+    {
+        Objects.requireNonNull(loanId, "Loan ID cannot be null.");
+
+        return loanRepository.findById(loanId);
+    }
+
 }

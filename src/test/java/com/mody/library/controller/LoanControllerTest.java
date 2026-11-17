@@ -1,5 +1,6 @@
 package com.mody.library.controller;
 
+import com.mody.library.controller.dto.LoanResponse;
 import com.mody.library.enums.MemberType;
 import com.mody.library.exception.BookNotAvailableException;
 import com.mody.library.exception.LoanNotFoundException;
@@ -16,9 +17,13 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -205,6 +210,62 @@ public class LoanControllerTest
                 .andExpect(jsonPath("$.message").value("Loan not found."));
 
         verify(libraryService).returnBook(loanId);
+    }
+
+    @Test
+    void shouldFindLoanById() throws Exception
+    {
+        UUID memberId = UUID.randomUUID();
+
+        Book book = new Book(
+                "978-0747532699",
+                "Harry Potter and the Philosopher's Stone",
+                "J.K. Rowling",
+                1997
+        );
+
+        BookCopy bookCopy = new BookCopy(book);
+
+        Member member = Member.reconstitute(
+                memberId,
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Loan loan = new Loan(
+                member,
+                bookCopy,
+                LocalDate.of(2026, 10, 8),
+                LocalDate.of(2026, 10, 22),
+                Clock.systemUTC()
+        );
+
+        when(libraryService.findLoanById(loan.getId()))
+                .thenReturn(Optional.of(loan));
+
+        mockMvc.perform(get("/api/loans/{loanId}", loan.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(loan.getId().toString()))
+                .andExpect(jsonPath("$.memberId").value(memberId.toString()))
+                .andExpect(jsonPath("$.bookCopyId").value(bookCopy.getId().toString()))
+                .andExpect(jsonPath("$.isbn").value(book.getIsbn()))
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
+
+        verify(libraryService).findLoanById(loan.getId());
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenFindingNonExistingLoan() throws Exception
+    {
+        UUID unknownLoanId = UUID.randomUUID();
+
+        when(libraryService.findLoanById(unknownLoanId)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/loans/{loanId}", unknownLoanId))
+                .andExpect(status().isNotFound());
+
+        verify(libraryService).findLoanById(unknownLoanId);
     }
 
 }

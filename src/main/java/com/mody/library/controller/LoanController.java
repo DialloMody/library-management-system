@@ -7,11 +7,7 @@ import com.mody.library.service.LibraryService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 
@@ -26,6 +22,16 @@ public class LoanController
         this.libraryService = libraryService;
     }
 
+    @GetMapping("/{loanId}")
+    public ResponseEntity<LoanResponse> findLoanById(
+            @PathVariable UUID loanId )
+    {
+        return libraryService.findLoanById(loanId)
+                .map(this::toResponse)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
     @PostMapping
     public ResponseEntity<LoanResponse> borrowBook(@Valid @RequestBody BorrowBookRequest request)
     {
@@ -34,7 +40,21 @@ public class LoanController
                 request.isbn()
         );
 
-        LoanResponse response = new LoanResponse(
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(toResponse(loan));
+    }
+
+    @PostMapping("/{loanId}/return")
+    public ResponseEntity<LoanResponse> returnBook(@PathVariable("loanId") UUID loanId)
+    {
+        libraryService.returnBook(loanId);
+        return ResponseEntity.noContent().build();
+    }
+
+    private LoanResponse toResponse(Loan loan)
+    {
+        return new LoanResponse(
                 loan.getId(),
                 loan.getMember().getId(),
                 loan.getBookCopy().getId(),
@@ -44,16 +64,5 @@ public class LoanController
                 loan.getReturnedAt(),
                 loan.getStatus()
         );
-
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(response);
-    }
-
-    @PostMapping("/{loanId}/return")
-    public ResponseEntity<LoanResponse> returnBook(@PathVariable("loanId") UUID loanId)
-    {
-        libraryService.returnBook(loanId);
-        return ResponseEntity.noContent().build();
     }
 }

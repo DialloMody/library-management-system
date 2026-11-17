@@ -1125,4 +1125,52 @@ public class LibraryServiceImplTest
 
         assertEquals("Reservation status cannot be null.", exception.getMessage());
     }
+
+    @Test
+    void shouldFindLoanById()
+    {
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        BookCopy bookCopy = new BookCopy(book);
+
+        Loan loan = new Loan(
+                member,
+                bookCopy,
+                LocalDate.now(clock),
+                LocalDate.now(clock).plusDays(14),
+                clock
+        );
+
+        loanRepository.save(loan);
+
+        Optional<Loan> result = libraryService.findLoanById(loan.getId());
+
+        assertTrue(result.isPresent());
+        assertEquals(loan.getId(), result.get().getId());
+        assertEquals(member.getId(), result.get().getMember().getId());
+        assertEquals(bookCopy.getId(), result.get().getBookCopy().getId());
+        assertEquals(LoanStatus.ACTIVE, result.get().getStatus());
+    }
+
+    @Test
+    void shouldReturnEmptyWhenLoanDoesNotExist()
+    {
+        UUID unknownLoanId = UUID.randomUUID();
+
+        Optional<Loan> result = libraryService.findLoanById(unknownLoanId);
+
+        assertTrue(result.isEmpty());
+    }
 }
