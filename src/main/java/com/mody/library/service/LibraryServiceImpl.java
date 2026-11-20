@@ -304,4 +304,12 @@ public class LibraryServiceImpl implements LibraryService
         return loanRepository.findAll();
     }
 
+    @Override
+    public List<Loan> findLoansByMemberId(UUID memberId)
+    {
+        Objects.requireNonNull(memberId, "Member ID cannot be null.");
+
+        return loanRepository.findByMemberId(memberId);
+    }
+
 }

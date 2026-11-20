@@ -1228,4 +1228,111 @@ public class LibraryServiceImplTest
         assertNotNull(result);
         assertTrue(result.isEmpty());
     }
+
+    @Test
+    void shouldFindLoansByMemberId()
+    {
+        Member member = Member.reconstitute(
+                UUID.randomUUID(),
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        BookCopy firstCopy = new BookCopy(book);
+        BookCopy secondCopy = new BookCopy(book);
+
+        Loan firstLoan = new Loan(
+                member,
+                firstCopy,
+                LocalDate.now(clock),
+                LocalDate.now(clock).plusDays(14),
+                clock
+        );
+
+        Loan secondLoan = new Loan(
+                member,
+                secondCopy,
+                LocalDate.now(clock),
+                LocalDate.now(clock).plusDays(14),
+                clock
+        );
+
+        loanRepository.save(firstLoan);
+        loanRepository.save(secondLoan);
+
+        List<Loan> result = libraryService.findLoansByMemberId(member.getId());
+
+        assertEquals(2, result.size());
+        assertTrue(result.contains(firstLoan));
+        assertTrue(result.contains(secondLoan));
+    }
+
+    @Test
+    void shouldNotReturnLoansFromOtherMembers()
+    {
+        Member firstMember = Member.reconstitute(
+                UUID.randomUUID(),
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Member secondMember = Member.reconstitute(
+                UUID.randomUUID(),
+                "Jane Smith",
+                "jane@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        Loan firstLoan = new Loan(
+                firstMember,
+                new BookCopy(book),
+                LocalDate.now(clock),
+                LocalDate.now(clock).plusDays(14),
+                clock
+        );
+
+        Loan secondLoan = new Loan(
+                secondMember,
+                new BookCopy(book),
+                LocalDate.now(clock),
+                LocalDate.now(clock).plusDays(14),
+                clock
+        );
+
+        loanRepository.save(firstLoan);
+        loanRepository.save(secondLoan);
+
+        List<Loan> result = libraryService.findLoansByMemberId(firstMember.getId());
+
+        assertEquals(1, result.size());
+        assertTrue(result.contains(firstLoan));
+        assertFalse(result.contains(secondLoan));
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenMemberHasNoLoans()
+    {
+        UUID memberId = UUID.randomUUID();
+
+        List<Loan> result = libraryService.findLoansByMemberId(memberId);
+
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+    }
 }

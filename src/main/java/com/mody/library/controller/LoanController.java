@@ -44,6 +44,19 @@ public class LoanController
         return ResponseEntity.ok(responses);
     }
 
+    @GetMapping("/member/{memberId}")
+    public ResponseEntity<List<LoanResponse>> findLoansByMemberId(
+            @PathVariable UUID memberId )
+    {
+        List<LoanResponse> responses = libraryService
+                .findLoansByMemberId(memberId)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+
+        return ResponseEntity.ok(responses);
+    }
+
     @PostMapping
     public ResponseEntity<LoanResponse> borrowBook(@Valid @RequestBody BorrowBookRequest request)
     {

@@ -270,20 +270,22 @@ public class LoanControllerTest
     }
 
     @Test
-    void shouldFindAllLoans() throws Exception
+    void shouldFindLoansByMemberId() throws Exception
     {
+        UUID memberId = UUID.randomUUID();
+
         Member member = Member.reconstitute(
-                UUID.randomUUID(),
+                memberId,
                 "John Smith",
                 "john@example.com",
                 MemberType.STANDARD
         );
 
         Book book = new Book(
-                "978-0747532699",
-                "Harry Potter and the Philosopher's Stone",
-                "J.K. Rowling",
-                1997
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
         );
 
         BookCopy firstCopy = new BookCopy(book);
@@ -305,32 +307,33 @@ public class LoanControllerTest
                 Clock.systemUTC()
         );
 
-        when(libraryService.findAllLoans())
+        when(libraryService.findLoansByMemberId(memberId))
                 .thenReturn(List.of(firstLoan, secondLoan));
 
-        mockMvc.perform(get("/api/loans"))
+        mockMvc.perform(get("/api/loans/member/{memberId}", memberId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].id").value(firstLoan.getId().toString()))
                 .andExpect(jsonPath("$[1].id").value(secondLoan.getId().toString()))
-                .andExpect(jsonPath("$[0].status").value("ACTIVE"))
-                .andExpect(jsonPath("$[1].status").value("ACTIVE"));
+                .andExpect(jsonPath("$[0].memberId").value(memberId.toString()))
+                .andExpect(jsonPath("$[1].memberId").value(memberId.toString()));
 
-        verify(libraryService).findAllLoans();
+        verify(libraryService).findLoansByMemberId(memberId);
     }
 
     @Test
-    void shouldReturnEmptyListWhenNoLoansExist() throws Exception
+    void shouldReturnEmptyListWhenMemberHasNoLoans() throws Exception
     {
+        UUID memberId = UUID.randomUUID();
+
         when(libraryService.findAllLoans())
                 .thenReturn(List.of());
 
-        mockMvc.perform(get("/api/loans"))
+        mockMvc.perform(get("/api/loans/member/{memberId}", memberId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$.length()").value(0));
 
-        verify(libraryService).findAllLoans();
+        verify(libraryService).findLoansByMemberId(memberId);
     }
-
 }

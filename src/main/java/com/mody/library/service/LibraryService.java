@@ -50,4 +50,6 @@ public interface LibraryService
     Optional<Loan> findLoanById(UUID loanId);
 
     List<Loan> findAllLoans();
+
+    List<Loan> findLoansByMemberId(UUID memberId);
 }
