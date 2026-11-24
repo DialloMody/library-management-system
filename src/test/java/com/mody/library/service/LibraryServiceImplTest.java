@@ -11,6 +11,7 @@ import com.mody.library.policy.StandardBorrowingPolicy;
 import com.mody.library.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.cglib.core.Local;
 
 import java.time.*;
 import java.util.List;
@@ -1470,5 +1471,114 @@ public class LibraryServiceImplTest
         );
 
         assertEquals("Loan status cannot be null.", exception.getMessage());
+    }
+
+    @Test
+    void shouldFindLoansByDueDate()
+    {
+        Member member = new Member(
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        LocalDate borrowedAt = LocalDate.now(clock);
+        LocalDate dueDate = borrowedAt.plusDays(14);
+
+        Loan loan1 = new Loan(
+                member,
+                new BookCopy(book),
+                borrowedAt,
+                dueDate,
+                Clock.systemUTC()
+        );
+
+        Loan loan2 = new Loan(
+                member,
+                new BookCopy(book),
+                borrowedAt,
+                dueDate.plusDays(7),
+                Clock.systemUTC()
+        );
+
+        loanRepository.save(loan1);
+        loanRepository.save(loan2);
+
+        List<Loan> result =
+                libraryService.findLoansByDueDate(dueDate);
+
+        assertEquals(List.of(loan1), result);
+    }
+
+    @Test
+    void shouldFindMultipLoansByDueDate()
+    {
+        Member member = new Member(
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        LocalDate borrowedAt = LocalDate.now(clock);
+        LocalDate dueDate = borrowedAt.plusDays(14);
+
+        Loan loan1 = new Loan(
+                member,
+                new BookCopy(book),
+                borrowedAt,
+                dueDate,
+                clock
+        );
+
+        Loan loan2 = new Loan(
+                member,
+                new BookCopy(book),
+                borrowedAt,
+                dueDate,
+                clock
+        );
+
+        loanRepository.save(loan1);
+        loanRepository.save(loan2);
+
+        List<Loan> result = libraryService.findLoansByDueDate(dueDate);
+
+        assertEquals(2, result.size());
+        assertTrue(result.containsAll(List.of(loan1, loan2)));
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoLoansMatchDueDate()
+    {
+        LocalDate dueDate = LocalDate.now(clock).plusDays(14);
+
+        List<Loan> result = libraryService.findLoansByDueDate(dueDate);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void shouldRejectNullDueDateWhenFindingLoansByDueDate()
+    {
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> libraryService.findLoansByDueDate(null)
+        );
+
+        assertEquals("Due date cannot be null.", exception.getMessage());
     }
 }

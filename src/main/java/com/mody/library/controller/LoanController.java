@@ -6,10 +6,12 @@ import com.mody.library.enums.LoanStatus;
 import com.mody.library.model.Loan;
 import com.mody.library.service.LibraryService;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -62,6 +64,20 @@ public class LoanController
     public ResponseEntity<List<LoanResponse>> findLoansByStatus(@PathVariable LoanStatus status)
     {
         List<LoanResponse> responses = libraryService.findLoansByStatus(status)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+
+        return ResponseEntity.ok(responses);
+    }
+
+    @GetMapping("/due-date/{dueDate}")
+    public ResponseEntity<List<LoanResponse>> findLoansByDueDate(
+            @PathVariable
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate dueDate )
+    {
+        List<LoanResponse> responses = libraryService.findLoansByDueDate(dueDate)
                 .stream()
                 .map(this::toResponse)
                 .toList();

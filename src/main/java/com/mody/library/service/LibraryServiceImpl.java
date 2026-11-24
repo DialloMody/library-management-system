@@ -320,4 +320,12 @@ public class LibraryServiceImpl implements LibraryService
         return loanRepository.findByMemberId(memberId);
     }
 
+    @Override
+    public List<Loan> findLoansByDueDate(LocalDate dueDate)
+    {
+        Objects.requireNonNull(dueDate, "Due date cannot be null.");
+
+        return loanRepository.findByDueDate(dueDate);
+    }
+
 }

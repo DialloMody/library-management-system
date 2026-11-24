@@ -8,6 +8,7 @@ import com.mody.library.model.BookCopy;
 import com.mody.library.model.Loan;
 import com.mody.library.model.Reservation;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -55,4 +56,6 @@ public interface LibraryService
     List<Loan> findLoansByStatus(LoanStatus status);
 
     List<Loan> findLoansByMemberId(UUID memberId);
+
+    List<Loan> findLoansByDueDate(LocalDate dueDate);
 }

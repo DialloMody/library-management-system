@@ -1,6 +1,5 @@
 package com.mody.library.controller;
 
-import com.mody.library.controller.dto.LoanResponse;
 import com.mody.library.enums.LoanStatus;
 import com.mody.library.enums.MemberType;
 import com.mody.library.exception.BookNotAvailableException;
@@ -431,6 +430,71 @@ public class LoanControllerTest
     void shouldReturnBadRequestWhenLoanStatusIsInvalid() throws Exception
     {
         mockMvc.perform(get("/api/loans/status/{status}", "INVALID"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(libraryService);
+    }
+
+    @Test
+    void shouldFindloansByDueDate() throws Exception
+    {
+        Member member = new Member(
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        BookCopy bookCopy = new BookCopy(book);
+
+        LocalDate borrowedAt = LocalDate.now(Clock.systemUTC());
+        LocalDate dueDate = borrowedAt.plusDays(14);
+
+        Loan loan = new Loan(
+                member,
+                bookCopy,
+                borrowedAt,
+                dueDate,
+                Clock.systemUTC()
+        );
+
+        when(libraryService.findLoansByDueDate(dueDate))
+                .thenReturn(List.of(loan));
+
+        mockMvc.perform(get("/api/loans/due-date/{dueDate}", dueDate))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(loan.getId().toString()))
+                .andExpect(jsonPath("$[0].dueDate").value(dueDate.toString()));
+
+        verify(libraryService).findLoansByDueDate(dueDate);
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoLoansMatchDueDate() throws Exception
+    {
+        LocalDate dueDate = LocalDate.now(Clock.systemUTC()).plusDays(14);
+
+        when(libraryService.findLoansByDueDate(dueDate))
+                .thenReturn(List.of());
+
+        mockMvc.perform(get("/api/loans/due-date/{dueDate}", dueDate))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        verify(libraryService).findLoansByDueDate(dueDate);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenDueDateIsInvalid() throws Exception
+    {
+        mockMvc.perform(get("/api/loans/due-date/{dueDate}", "INVALID"))
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(libraryService);
