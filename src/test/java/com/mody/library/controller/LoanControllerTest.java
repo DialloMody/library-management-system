@@ -1,6 +1,7 @@
 package com.mody.library.controller;
 
 import com.mody.library.controller.dto.LoanResponse;
+import com.mody.library.enums.LoanStatus;
 import com.mody.library.enums.MemberType;
 import com.mody.library.exception.BookNotAvailableException;
 import com.mody.library.exception.LoanNotFoundException;
@@ -335,5 +336,103 @@ public class LoanControllerTest
                 .andExpect(jsonPath("$.length()").value(0));
 
         verify(libraryService).findLoansByMemberId(memberId);
+    }
+
+    @Test
+    void shouldFindLoansByStatus() throws Exception
+    {
+        Member member = new Member(
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        Loan loan = new Loan(
+                member,
+                new BookCopy(book),
+                LocalDate.now(Clock.systemUTC()),
+                LocalDate.now(Clock.systemUTC()).plusDays(14),
+                Clock.systemUTC()
+        );
+
+        when(libraryService.findLoansByStatus(LoanStatus.ACTIVE))
+                .thenReturn(List.of(loan));
+
+        mockMvc.perform(get("/api/loans/status/{status}", "ACTIVE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(loan.getId().toString()))
+                .andExpect(jsonPath("$[0].status").value("ACTIVE"));
+
+        verify(libraryService).findLoansByStatus(LoanStatus.ACTIVE);
+    }
+
+    @Test
+    void shouldFindReturnedLoansByStatus() throws Exception
+    {
+        Member member = new Member(
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        Loan loan = new Loan(
+                member,
+                new BookCopy(book),
+                LocalDate.now(Clock.systemUTC()),
+                LocalDate.now(Clock.systemUTC()).plusDays(14),
+                Clock.systemUTC()
+        );
+
+        loan.returnLoan();
+
+        when(libraryService.findLoansByStatus(LoanStatus.RETURNED))
+                .thenReturn(List.of(loan));
+
+        mockMvc.perform(get("/api/loans/status/{status}", "RETURNED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(loan.getId().toString()))
+                .andExpect(jsonPath("$[0].status").value("RETURNED"));
+
+        verify(libraryService).findLoansByStatus(LoanStatus.RETURNED);
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoLoansMatchStatus() throws Exception
+    {
+        when(libraryService.findLoansByStatus(LoanStatus.ACTIVE)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/loans/status/{status}", "ACTIVE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        verify(libraryService).findLoansByStatus(LoanStatus.ACTIVE);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenLoanStatusIsInvalid() throws Exception
+    {
+        mockMvc.perform(get("/api/loans/status/{status}", "INVALID"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(libraryService);
     }
 }

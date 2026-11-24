@@ -2,6 +2,7 @@ package com.mody.library.controller;
 
 import com.mody.library.controller.dto.BorrowBookRequest;
 import com.mody.library.controller.dto.LoanResponse;
+import com.mody.library.enums.LoanStatus;
 import com.mody.library.model.Loan;
 import com.mody.library.service.LibraryService;
 import jakarta.validation.Valid;
@@ -50,6 +51,17 @@ public class LoanController
     {
         List<LoanResponse> responses = libraryService
                 .findLoansByMemberId(memberId)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+
+        return ResponseEntity.ok(responses);
+    }
+
+    @GetMapping("/status/{status}")
+    public ResponseEntity<List<LoanResponse>> findLoansByStatus(@PathVariable LoanStatus status)
+    {
+        List<LoanResponse> responses = libraryService.findLoansByStatus(status)
                 .stream()
                 .map(this::toResponse)
                 .toList();

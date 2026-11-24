@@ -305,6 +305,14 @@ public class LibraryServiceImpl implements LibraryService
     }
 
     @Override
+    public List<Loan> findLoansByStatus(LoanStatus status)
+    {
+        Objects.requireNonNull(status, "Loan status cannot be null.");
+
+        return loanRepository.findByStatus(status);
+    }
+
+    @Override
     public List<Loan> findLoansByMemberId(UUID memberId)
     {
         Objects.requireNonNull(memberId, "Member ID cannot be null.");

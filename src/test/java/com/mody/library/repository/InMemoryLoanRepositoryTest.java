@@ -1,5 +1,6 @@
 package com.mody.library.repository;
 
+import com.mody.library.enums.LoanStatus;
 import com.mody.library.enums.MemberType;
 import com.mody.library.model.Book;
 import com.mody.library.model.BookCopy;
@@ -7,6 +8,7 @@ import com.mody.library.model.Loan;
 import com.mody.library.model.Member;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.cglib.core.Local;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -20,13 +22,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class InMemoryLoanRepositoryTest
 {
-    private InMemoryLoanRepository repository;
+    private InMemoryLoanRepository loanRepository;
     private Clock clock;
 
     @BeforeEach
     void setUp()
     {
-        repository = new InMemoryLoanRepository();
+        loanRepository = new InMemoryLoanRepository();
         clock = Clock.fixed(
                 Instant.parse("2026-08-28T10:00:00Z"),
                 ZoneOffset.UTC
@@ -36,18 +38,13 @@ public class InMemoryLoanRepositoryTest
     @Test
     void shouldSaveLoan()
     {
-        Loan loan = new Loan(
-                createMember(),
-                createBookCopy(),
-                LocalDate.of(2026,9,1),
-                LocalDate.of(2026,10,1),
-                clock);
+        Loan loan = createLoan();
 
-        repository.save(loan);
-        List<Loan> loans = repository.findAll();
+        loanRepository.save(loan);
 
-        assertEquals(1, loans.size());
-        assertTrue(loans.contains(loan));
+        List<Loan> result = loanRepository.findAll();
+
+        assertEquals(List.of(loan), result);
     }
 
     @Test
@@ -55,16 +52,17 @@ public class InMemoryLoanRepositoryTest
     {
         Loan loan = createLoan();
 
-        repository.save(loan);
-        Optional<Loan> resultat = repository.findById(loan.getId());
+        loanRepository.save(loan);
+        Optional<Loan> result = loanRepository.findById(loan.getId());
 
-        assertTrue(resultat.isPresent());
+        assertEquals(Optional.of(loan), result);
+        assertTrue(result.isPresent());
     }
 
     @Test
     void shouldReturnEmptyWhenLoanDoesNotExist()
     {
-        Optional<Loan> result = repository.findById(UUID.randomUUID());
+        Optional<Loan> result = loanRepository.findById(UUID.randomUUID());
         assertTrue(result.isEmpty());
     }
 
@@ -73,8 +71,8 @@ public class InMemoryLoanRepositoryTest
     {
         Loan loan = createLoan();
 
-        repository.save(loan);
-        List<Loan> result = repository.findByMemberId(loan.getMember().getId());
+        loanRepository.save(loan);
+        List<Loan> result = loanRepository.findByMemberId(loan.getMember().getId());
 
         assertEquals(1, result.size());
         assertTrue(result.contains(loan));
@@ -83,8 +81,8 @@ public class InMemoryLoanRepositoryTest
     @Test
     void shouldReturnEmptyListWhenNoLoanMatchesMemberId()
     {
-        repository.save(createLoan());
-        List<Loan> result = repository.findByMemberId(UUID.randomUUID());
+        loanRepository.save(createLoan());
+        List<Loan> result = loanRepository.findByMemberId(UUID.randomUUID());
         assertTrue(result.isEmpty());
     }
 
@@ -93,8 +91,8 @@ public class InMemoryLoanRepositoryTest
     {
         Loan loan = createLoan();
 
-        repository.save(loan);
-        Optional<Loan> result = repository.findActiveByBookCopyId(loan.getBookCopy().getId());
+        loanRepository.save(loan);
+        Optional<Loan> result = loanRepository.findActiveByBookCopyId(loan.getBookCopy().getId());
 
         assertTrue(result.isPresent());
         assertEquals(loan, result.get());
@@ -107,50 +105,44 @@ public class InMemoryLoanRepositoryTest
         Loan loan1 = createLoan();
         Loan loan2 = createLoan();
 
-        repository.save(loan1);
-        repository.save(loan2);
-        List<Loan> result = repository.findAll();
+        saveLoans(loan1, loan2);
+
+        List<Loan> result = loanRepository.findAll();
 
         assertEquals(2, result.size());
-        assertTrue(result.contains(loan1));
-        assertTrue(result.contains(loan2));
+        assertTrue(result.containsAll(List.of(loan1, loan2)));
     }
 
     @Test
     void shouldFindByDueDate()
     {
-        Loan loan1 = new Loan(createMember(),
-                createBookCopy(),
+        Loan loan1 = createLoan(
                 LocalDate.of(2026,9,1),
-                LocalDate.of(2026,10,1),
-                clock);
-
-        Loan loan2 = new Loan(
-                createMember(),
-                createBookCopy(),
-                LocalDate.of(2026,8,22),
-                LocalDate.of(2026,9,22),
-                clock
+                LocalDate.of(2026,10,1)
         );
 
-        repository.save(loan1);
-        repository.save(loan2);
+        Loan loan2 = createLoan(
+                LocalDate.of(2026,8,22),
+                LocalDate.of(2026,9,22)
+        );
 
-        List<Loan> result = repository.findByDueDate(LocalDate.of(2026,9,22));
+        saveLoans(loan1, loan2);
 
-        assertEquals(1, result.size());
-        assertTrue(result.contains(loan2));
+        List<Loan> result =
+                loanRepository.findByDueDate(LocalDate.of(2026,9,22));
+
+        assertEquals(List.of(loan2), result);
     }
 
     @Test
     void shouldNotFindReturnedLoanByBookCopyId()
     {
         Loan loan = createLoan();
-        repository.save(loan);
+        loanRepository.save(loan);
 
         loan.returnLoan();
 
-        Optional<Loan>  result = repository.findActiveByBookCopyId(loan.getBookCopy().getId());
+        Optional<Loan>  result = loanRepository.findActiveByBookCopyId(loan.getBookCopy().getId());
 
         assertTrue(result.isEmpty());
     }
@@ -158,9 +150,9 @@ public class InMemoryLoanRepositoryTest
     @Test
     void shouldReturnEmptyListWhenNoLoanMatchesDueDate()
     {
-        repository.save(createLoan());
+        loanRepository.save(createLoan());
 
-        List<Loan> result = repository.findByDueDate(LocalDate.of(2030,1,1));
+        List<Loan> result = loanRepository.findByDueDate(LocalDate.of(2030,1,1));
 
         assertTrue(result.isEmpty());
     }
@@ -168,14 +160,14 @@ public class InMemoryLoanRepositoryTest
     @Test
     void shouldRejectNullLoanWhenSavingLoan()
     {
-        NullPointerException e = assertThrows(NullPointerException.class, () -> repository.save(null));
+        NullPointerException e = assertThrows(NullPointerException.class, () -> loanRepository.save(null));
         assertEquals("Loan cannot be null.", e.getMessage());
     }
 
     @Test
     void shouldRejectNullLoanIdWhenFindingById()
     {
-        NullPointerException e = assertThrows(NullPointerException.class, () -> repository.findById(null));
+        NullPointerException e = assertThrows(NullPointerException.class, () -> loanRepository.findById(null));
         assertEquals("Loan ID can't be null.", e.getMessage());
     }
 
@@ -183,8 +175,8 @@ public class InMemoryLoanRepositoryTest
     void shouldReturnUnmodifiableLoanListFromFindAll()
     {
         Loan loan = createLoan();
-        repository.save(loan);
-        List<Loan> result = repository.findAll();
+        loanRepository.save(loan);
+        List<Loan> result = loanRepository.findAll();
 
         assertThrows(UnsupportedOperationException.class, result::clear);
     }
@@ -192,22 +184,58 @@ public class InMemoryLoanRepositoryTest
     @Test
     void shouldRejectNullMemberIdWhenFindingByMemberId()
     {
-        NullPointerException e = assertThrows(NullPointerException.class, () -> repository.findByMemberId(null));
+        NullPointerException e = assertThrows(NullPointerException.class, () -> loanRepository.findByMemberId(null));
         assertEquals("Member ID can't be null.", e.getMessage());
     }
 
     @Test
     void shouldRejectNullDueDateWhenFindingByDueDate()
     {
-        NullPointerException e = assertThrows(NullPointerException.class, () -> repository.findByDueDate(null));
+        NullPointerException e = assertThrows(NullPointerException.class, () -> loanRepository.findByDueDate(null));
         assertEquals("Due date can't be null.", e.getMessage());
     }
 
     @Test
     void shouldRejectNullBookCopyIdWhenFindingActiveLoan()
     {
-        NullPointerException e = assertThrows(NullPointerException.class, () -> repository.findActiveByBookCopyId(null));
+        NullPointerException e = assertThrows(NullPointerException.class, () -> loanRepository.findActiveByBookCopyId(null));
         assertEquals("Book copy ID can't be null.", e.getMessage());
+    }
+
+    @Test
+    void shouldFindLoansByStatus()
+    {
+        Loan activeLoan = createLoan();
+        Loan returnedLoan = createLoan();
+
+        returnedLoan.returnLoan();
+
+        saveLoans(activeLoan, returnedLoan);
+
+        List<Loan> result =
+                loanRepository.findByStatus(LoanStatus.ACTIVE);
+
+        assertEquals(List.of(activeLoan), result);
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoLoansMatchStatus()
+    {
+        Loan activeLoan = createLoan();
+        loanRepository.save(activeLoan);
+
+        List<Loan> result = loanRepository.findByStatus(LoanStatus.RETURNED);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void shouldRejectNullStatusWhenFindingLoansByStatus()
+    {
+        NullPointerException exception = assertThrows(NullPointerException.class,
+                () -> loanRepository.findByStatus(null));
+
+        assertEquals("Loan status cannot be null.", exception.getMessage());
     }
 
 
@@ -232,12 +260,32 @@ public class InMemoryLoanRepositoryTest
     );
     }
 
-    private Loan  createLoan()
+    private Loan createLoan()
     {
-        return new Loan(createMember(),
-                createBookCopy(),
+        return createLoan(
                 LocalDate.of(2026,9,1),
-                LocalDate.of(2026,10,1),
-                clock);
+                LocalDate.of(2026,10,1)
+        );
     }
+
+    private Loan createLoan(LocalDate borrowedAt, LocalDate dueDate)
+    {
+        return new Loan(
+                createMember(),
+                createBookCopy(),
+                borrowedAt,
+                dueDate,
+                clock
+        );
+    }
+
+    private void saveLoans(Loan... loans)
+    {
+        for (Loan loan : loans)
+        {
+            loanRepository.save(loan);
+        }
+    }
+
+
 }

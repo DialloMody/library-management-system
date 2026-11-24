@@ -1335,4 +1335,140 @@ public class LibraryServiceImplTest
         assertNotNull(result);
         assertTrue(result.isEmpty());
     }
+
+    @Test
+    void shouldFindLoansByStatus()
+    {
+        Member member = new Member(
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        LocalDate borrowedAt = LocalDate.now(clock);
+        LocalDate dueDate = borrowedAt.plusDays(14);
+
+        Loan activeLoan = new Loan(
+                member,
+                new BookCopy(book),
+                borrowedAt,
+                dueDate,
+                clock
+        );
+
+        Loan returnedLoan = new Loan(
+                member,
+                new BookCopy(book),
+                borrowedAt,
+                dueDate,
+                clock
+        );
+
+        returnedLoan.returnLoan();
+
+        loanRepository.save(activeLoan);
+        loanRepository.save(returnedLoan);
+
+        List<Loan> result = libraryService.findLoansByStatus(LoanStatus.ACTIVE);
+
+        assertEquals(List.of(activeLoan), result);
+    }
+
+    @Test
+    void shouldFindReturnedLoansByStatus()
+    {
+
+        Member member = new Member(
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        LocalDate borrowedAt = LocalDate.now(clock);
+        LocalDate dueDate = borrowedAt.plusDays(14);
+
+        Loan activeLoan = new Loan(
+                member,
+                new BookCopy(book),
+                borrowedAt,
+                dueDate,
+                clock
+        );
+
+        Loan returnedLoan = new Loan(
+                member,
+                new BookCopy(book),
+                borrowedAt,
+                dueDate,
+                clock
+        );
+
+        returnedLoan.returnLoan();
+
+        loanRepository.save(activeLoan);
+        loanRepository.save(returnedLoan);
+
+        List<Loan> result = libraryService.findLoansByStatus(LoanStatus.RETURNED);
+
+        assertEquals(List.of(returnedLoan), result);
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoLoansMatchStatus()
+    {
+        Member member = new Member(
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        LocalDate borrowedAt = LocalDate.now(clock);
+
+        Loan activeLoan = new Loan(
+                member,
+                new BookCopy(book),
+                borrowedAt,
+                borrowedAt.plusDays(14),
+                clock
+        );
+
+        loanRepository.save(activeLoan);
+
+        List<Loan> result =
+                libraryService.findLoansByStatus(LoanStatus.RETURNED);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void shouldReturnNullStatusWhenFindingLonsByStatus()
+    {
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> libraryService.findLoansByStatus(null)
+        );
+
+        assertEquals("Loan status cannot be null.", exception.getMessage());
+    }
 }

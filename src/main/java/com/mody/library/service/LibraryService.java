@@ -1,6 +1,7 @@
 package com.mody.library.service;
 
 import com.mody.library.controller.dto.BookResponse;
+import com.mody.library.enums.LoanStatus;
 import com.mody.library.enums.ReservationStatus;
 import com.mody.library.model.Book;
 import com.mody.library.model.BookCopy;
@@ -50,6 +51,8 @@ public interface LibraryService
     Optional<Loan> findLoanById(UUID loanId);
 
     List<Loan> findAllLoans();
+
+    List<Loan> findLoansByStatus(LoanStatus status);
 
     List<Loan> findLoansByMemberId(UUID memberId);
 }

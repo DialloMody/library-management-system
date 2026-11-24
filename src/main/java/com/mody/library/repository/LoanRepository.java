@@ -1,5 +1,6 @@
 package com.mody.library.repository;
 
+import com.mody.library.enums.LoanStatus;
 import com.mody.library.model.Loan;
 
 import java.time.LocalDate;
@@ -20,4 +21,6 @@ public interface LoanRepository
     List<Loan> findByDueDate(LocalDate dueDate);
 
     Optional<Loan> findActiveByBookCopyId(UUID bookCopyId);
+
+    List<Loan> findByStatus(LoanStatus status);
 }

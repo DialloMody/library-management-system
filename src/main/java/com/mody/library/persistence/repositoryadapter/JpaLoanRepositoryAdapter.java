@@ -69,4 +69,15 @@ public class JpaLoanRepositoryAdapter implements LoanRepository
         return loanJpaRepository.findByBookCopy_IdAndStatus(bookCopyId, LoanStatus.ACTIVE)
                 .map(loanMapper::toDomain);
     }
+
+    @Override
+    public List<Loan> findByStatus(LoanStatus status)
+    {
+        Objects.requireNonNull(status, "Loan status cannot be null.");
+
+        return loanJpaRepository.findByStatus(status)
+                .stream()
+                .map(loanMapper::toDomain)
+                .toList();
+    }
 }

@@ -61,4 +61,14 @@ public class InMemoryLoanRepository  implements LoanRepository
                 && c.getStatus() == LoanStatus.ACTIVE)
                 .findFirst();
     }
+
+    @Override
+    public List<Loan> findByStatus(LoanStatus status)
+    {
+        Objects.requireNonNull(status, "Loan status cannot be null.");
+
+        return loans.values().stream()
+                .filter(loan -> loan.getStatus() == status)
+                .toList();
+    }
 }

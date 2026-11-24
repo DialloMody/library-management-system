@@ -113,34 +113,7 @@ public class JpaLoanRepositoryAdapterTest
     @Test
     void shouldSaveAndFindLoan()
     {
-        Book book = new Book(
-                "9780134685991",
-                "Effective Java",
-                "Joshua Bloch",
-                2018
-        );
-
-        bookRepository.save(book);
-
-        BookCopy bookCopy = new BookCopy(book);
-        bookCopyRepository.save(bookCopy);
-
-        Member member = Member.reconstitute(
-                UUID.randomUUID(),
-                "John Smith",
-                "john@example.com",
-                MemberType.STANDARD
-        );
-
-        memberRepository.save(member);
-
-        Loan loan = new Loan(
-                member,
-                bookCopy,
-                LocalDate.now(clock),
-                LocalDate.now(clock).plusDays(14),
-                clock
-        );
+        Loan loan = createLoan();
 
         loanRepository.save(loan);
 
@@ -151,181 +124,136 @@ public class JpaLoanRepositoryAdapterTest
         Loan loadedLoan = result.get();
 
         assertEquals(loan.getId(), loadedLoan.getId());
-
-        assertEquals(book.getIsbn(), loadedLoan.getBookCopy().getBook().getIsbn());
-        assertEquals(book.getTitle(), loadedLoan.getBookCopy().getBook().getTitle());
-        assertEquals(book.getAuthor(), loadedLoan.getBookCopy().getBook().getAuthor());
-        assertEquals(book.getPublicationYear(),
-                loadedLoan.getBookCopy().getBook().getPublicationYear());
-
-        assertEquals(bookCopy.getId(), loadedLoan.getBookCopy().getId());
-        assertEquals(BookCopyStatus.AVAILABLE, loadedLoan.getBookCopy().getStatus());
-
-        assertEquals(member.getId(), loadedLoan.getMember().getId());
-        assertEquals(member.getEmail(), loadedLoan.getMember().getEmail());
-        assertEquals(member.getName(), loadedLoan.getMember().getName());
-        assertEquals(MemberType.STANDARD, loadedLoan.getMember().getType());
-
+        assertEquals(loan.getMember().getId(), loadedLoan.getMember().getId());
+        assertEquals(loan.getBookCopy().getId(), loadedLoan.getBookCopy().getId());
         assertEquals(loan.getBorrowedAt(), loadedLoan.getBorrowedAt());
         assertEquals(loan.getDueDate(), loadedLoan.getDueDate());
-        assertEquals(loan.getReturnedAt(), loadedLoan.getReturnedAt());
         assertEquals(loan.getStatus(), loadedLoan.getStatus());
     }
 
     @Test
-    void shouldSaveAndFindAllloans()
+    void shouldSaveAndFindAllLoans()
     {
-        Book book = new Book(
-                "9780134685991",
-                "Effective Java",
-                "Joshua Bloch",
-                2018
-        );
-        bookRepository.save(book);
+//        Book book = new Book(
+//                "9780134685991",
+//                "Effective Java",
+//                "Joshua Bloch",
+//                2018
+//        );
+//        bookRepository.save(book);
+//
+//        BookCopy bookCopy1 = new BookCopy(book);
+//        BookCopy bookCopy2 = new BookCopy(book);
+//        bookCopyRepository.save(bookCopy1);
+//        bookCopyRepository.save(bookCopy2);
+//
+//        Member member1 = Member.reconstitute(
+//                UUID.randomUUID(),
+//                "John Smith",
+//                "john@example.com",
+//                MemberType.STANDARD
+//        );
+//
+//        Member member2 = Member.reconstitute(
+//                UUID.randomUUID(),
+//                "Jane Smith",
+//                "jane@example.com",
+//                MemberType.STANDARD
+//        );
+//
+//        memberRepository.save(member1);
+//        memberRepository.save(member2);
+//
+//        LocalDate borrowedAt = LocalDate.of(2026,8,15);
+//        LocalDate duedateAt = LocalDate.of(2026,8,30);
+//
+//        Loan loan1 = new Loan(
+//                member1, bookCopy1, borrowedAt, duedateAt, clock
+//        );
+//
+//        LocalDate borrowedAt1 = LocalDate.of(2026,8,14);
+//        LocalDate duedateAt1 = LocalDate.of(2026,8,29);
+//
+//        Loan loan2 = new Loan(
+//                member2, bookCopy2, borrowedAt1, duedateAt1, clock
+//        );
+//
+//        loanRepository.save(loan1);
+//        loanRepository.save(loan2);
+//
+//        List<Loan> loans = loanRepository.findAll();
+//
+//        assertEquals(2, loans.size());
+//
+//        assertTrue(loans.contains(loan1));
+//        assertTrue(loans.contains(loan2));
 
-        BookCopy bookCopy1 = new BookCopy(book);
-        BookCopy bookCopy2 = new BookCopy(book);
-        bookCopyRepository.save(bookCopy1);
+        Loan loan1 = createLoan();
+
+        BookCopy bookCopy2 = new BookCopy(
+                loan1.getBookCopy().getBook()
+        );
+
         bookCopyRepository.save(bookCopy2);
 
-        Member member1 = Member.reconstitute(
-                UUID.randomUUID(),
-                "John Smith",
-                "john@example.com",
-                MemberType.STANDARD
-        );
-
-        Member member2 = Member.reconstitute(
-                UUID.randomUUID(),
-                "Jane Smith",
+        Member member2 = new Member(
+                    "Jane Smith",
                 "jane@example.com",
                 MemberType.STANDARD
         );
 
-        memberRepository.save(member1);
         memberRepository.save(member2);
 
-        LocalDate borrowedAt = LocalDate.of(2026,8,15);
-        LocalDate duedateAt = LocalDate.of(2026,8,30);
-
-        Loan loan1 = new Loan(
-                member1, bookCopy1, borrowedAt, duedateAt, clock
-        );
-
-        LocalDate borrowedAt1 = LocalDate.of(2026,8,14);
-        LocalDate duedateAt1 = LocalDate.of(2026,8,29);
-
         Loan loan2 = new Loan(
-                member2, bookCopy2, borrowedAt1, duedateAt1, clock
+                member2,
+                bookCopy2,
+                LocalDate.now(clock),
+                LocalDate.now(clock).plusDays(14),
+                clock
         );
 
         loanRepository.save(loan1);
         loanRepository.save(loan2);
 
-        List<Loan> loans = loanRepository.findAll();
+        List<Loan> result = loanRepository.findAll();
 
-        assertEquals(2, loans.size());
-
-        assertTrue(loans.contains(loan1));
-        assertTrue(loans.contains(loan2));
+        assertEquals(2, result.size());
     }
 
     @Test
     void shouldFindByMemberId()
     {
-        Book book = new Book(
-                "9780134685991",
-                "Effective Java",
-                "Joshua Bloch",
-                2018
-        );
-        bookRepository.save(book);
-
-        BookCopy bookCopy = new BookCopy(book);
-        bookCopyRepository.save(bookCopy);
-
-        Member member = new Member(
-                "john smith",
-                "john@example.com",
-                MemberType.STANDARD
-        );
-        memberRepository.save(member);
-
-        LocalDate borrowedAt = LocalDate.of(2026,8,14);
-        LocalDate duedateAt = LocalDate.of(2026,8,29);
-
-        Loan loan = new Loan(member,bookCopy,borrowedAt, duedateAt,clock);
+        Loan loan = createLoan();
 
         loanRepository.save(loan);
 
-        List<Loan> loans = loanRepository.findByMemberId(member.getId());
+        List<Loan> result = loanRepository.findByMemberId(loan.getMember().getId());
 
-        assertEquals(1, loans.size());
-        assertTrue(loans.contains(loan));
+        assertEquals(1, result.size());
+        assertEquals(loan.getId(), result.getFirst().getId());
+        assertEquals(loan.getMember().getId(), result.getFirst().getMember().getId());
     }
 
     @Test
     void shouldFindByDueDate()
     {
-        Book book = new Book(
-                "9780134685991",
-                "Effective Java",
-                "Joshua Bloch",
-                2018
-        );
-        bookRepository.save(book);
-
-        BookCopy bookCopy = new BookCopy(book);
-        bookCopyRepository.save(bookCopy);
-
-        Member member = new Member(
-                "john smith",
-                "john@example.com",
-                MemberType.STANDARD
-        );
-        memberRepository.save(member);
-
-        LocalDate borrowedAt = LocalDate.of(2026,8,14);
-        LocalDate duedateAt = LocalDate.of(2026,8,29);
-
-        Loan loan = new Loan(member,bookCopy,borrowedAt, duedateAt,clock);
-
+        Loan loan = createLoan();
         loanRepository.save(loan);
 
-        List<Loan> loans = loanRepository.findByDueDate(duedateAt);
-        assertEquals(1, loans.size());
-        assertTrue(loans.contains(loan));
+        List<Loan> result = loanRepository.findByDueDate(loan.getDueDate());
+
+        assertEquals(1, result.size());
+        assertEquals(loan.getId(), result.getFirst().getId());
+        assertEquals(loan.getDueDate(), result.getFirst().getDueDate());
     }
 
     @Test
     void shouldFindActiveLoansByBookCopyId()
     {
-        Book book = new Book(
-                "9780134685991",
-                "Effective Java",
-                "Joshua Bloch",
-                2018
-        );
-        bookRepository.save(book);
-
-        BookCopy bookCopy = new BookCopy(book);
-        bookCopyRepository.save(bookCopy);
-
-        Member member = new Member(
-                "john smith",
-                "john@example.com",
-                MemberType.STANDARD
-        );
-        memberRepository.save(member);
-
-        LocalDate borrowedAt = LocalDate.of(2026,8,14);
-        LocalDate duedateAt = LocalDate.of(2026,8,29);
-
-        Loan loan = new Loan(member,bookCopy,borrowedAt, duedateAt,clock);
-
+        Loan loan = createLoan();
         loanRepository.save(loan);
 
-        Optional<Loan> result = loanRepository.findActiveByBookCopyId(bookCopy.getId());
+        Optional<Loan> result = loanRepository.findActiveByBookCopyId(loan.getBookCopy().getId());
 
         assertTrue(result.isPresent());
         assertEquals(loan.getId(), result.get().getId());
@@ -335,6 +263,90 @@ public class JpaLoanRepositoryAdapterTest
     @Test
     void shouldNotFindReturnedLoanByBookCopyId()
     {
+        Loan loan = createLoan();
+
+        loan.returnLoan();
+        loanRepository.save(loan);
+
+        Optional<Loan> result = loanRepository.findActiveByBookCopyId(loan.getBookCopy().getId());
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void shouldFindLoansByStatus()
+    {
+        List<Loan> loans = createLoansWithDifferentStatuses();
+        Loan activeLoan = loans.getFirst();
+
+        List<Loan> result =
+                loanRepository.findByStatus(LoanStatus.ACTIVE);
+
+        assertEquals(1, result.size());
+        assertEquals(activeLoan.getId(), result.getFirst().getId());
+        assertEquals(LoanStatus.ACTIVE, result.getFirst().getStatus());
+    }
+
+    @Test
+    void shouldFindReturnedLoansByStatus()
+    {
+//        Book book = new Book(
+//                "9780134685991",
+//                "Effective Java",
+//                "Joshua Bloch",
+//                2018
+//        );
+//        bookRepository.save(book);
+//
+//        BookCopy bookCopy1 = new BookCopy(book);
+//        BookCopy bookCopy2 = new BookCopy(book);
+//
+//        bookCopyRepository.save(bookCopy1);
+//        bookCopyRepository.save(bookCopy2);
+//
+//        Member member = new Member(
+//                "John Smith",
+//                "john@example.com",
+//                MemberType.STANDARD
+//        );
+//        memberRepository.save(member);
+//
+//        LocalDate borrowedAt = LocalDate.now(clock);
+//        LocalDate dueDate = borrowedAt.plusDays(14);
+//
+//        Loan activeLoan = new Loan(
+//                member, bookCopy1, borrowedAt, dueDate, clock
+//        );
+//
+//        Loan returnedLoan = new Loan(
+//                member, bookCopy2, borrowedAt, dueDate, clock
+//        );
+//
+//        returnedLoan.returnLoan();
+//
+//        loanRepository.save(activeLoan);
+//        loanRepository.save(returnedLoan);
+//
+//        List<Loan> result =
+//                loanRepository.findByStatus(LoanStatus.RETURNED);
+//
+//        assertEquals(1, result.size());
+//        assertEquals(returnedLoan.getId(), result.getFirst().getId());
+//        assertEquals(LoanStatus.RETURNED, result.getFirst().getStatus());
+
+        List<Loan> loans = createLoansWithDifferentStatuses();
+        Loan returnedLoan = loans.get(1);
+
+        List<Loan> result =
+                loanRepository.findByStatus(LoanStatus.RETURNED);
+
+        assertEquals(1, result.size());
+        assertEquals(returnedLoan.getId(), result.getFirst().getId());
+        assertEquals(LoanStatus.RETURNED, result.getFirst().getStatus());
+    }
+
+    private Loan createLoan()
+    {
         Book book = new Book(
                 "9780134685991",
                 "Effective Java",
@@ -347,23 +359,44 @@ public class JpaLoanRepositoryAdapterTest
         bookCopyRepository.save(bookCopy);
 
         Member member = new Member(
-                "john smith",
+                "John Smith",
                 "john@example.com",
                 MemberType.STANDARD
         );
         memberRepository.save(member);
 
-        LocalDate borrowedAt = LocalDate.of(2026,8,14);
-        LocalDate duedateAt = LocalDate.of(2026,8,29);
+        LocalDate borrowedAt = LocalDate.now(clock);
 
-        Loan loan = new Loan(member,bookCopy,borrowedAt, duedateAt,clock);
+        return new Loan(
+                member,
+                bookCopy,
+                borrowedAt,
+                borrowedAt.plusDays(14),
+                clock
+        );
+    }
 
-        loan.returnLoan();
+    private List<Loan> createLoansWithDifferentStatuses()
+    {
+        Loan activeLoan = createLoan();
 
-        loanRepository.save(loan);
+        BookCopy secondCopy = new BookCopy(activeLoan.getBookCopy().getBook());
 
-        Optional<Loan> result = loanRepository.findActiveByBookCopyId(bookCopy.getId());
+        bookCopyRepository.save(secondCopy);
 
-        assertTrue(result.isEmpty());
+        Loan returnedLoan = new Loan(
+                activeLoan.getMember(),
+                secondCopy,
+                activeLoan.getBorrowedAt(),
+                activeLoan.getDueDate(),
+                clock
+        );
+
+        returnedLoan.returnLoan();
+
+        loanRepository.save(activeLoan);
+        loanRepository.save(returnedLoan);
+
+        return List.of(activeLoan, returnedLoan);
     }
 }

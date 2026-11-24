@@ -17,6 +17,10 @@ public interface LoanJpaRepository extends JpaRepository<LoanEntity, UUID>
 
     List<LoanEntity> findByDueDate(LocalDate dueDate);
 
-    Optional<LoanEntity> findByBookCopy_IdAndStatus(UUID bookCopyId, LoanStatus status);
+    Optional<LoanEntity> findByBookCopy_IdAndStatus(
+            UUID bookCopyId,
+            LoanStatus status);
+
+    List<LoanEntity> findByStatus(LoanStatus status);
 
 }
