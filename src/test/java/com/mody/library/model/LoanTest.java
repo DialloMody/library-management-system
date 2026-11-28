@@ -5,6 +5,7 @@ import com.mody.library.enums.MemberType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.cglib.core.Local;
 
 import java.time.*;
 import java.util.UUID;
@@ -75,16 +76,13 @@ public class LoanTest
     @Test
     void shouldRejectDueDateBeforeBorrowedDate()
     {
-        LocalDate borrowedAt = LocalDate.of(2026, 8, 24);
-        LocalDate dueDate = LocalDate.of(2026, 8,23 );
+        LocalDate borrowedAt = LocalDate.now(clock);
+        LocalDate dueDate = borrowedAt.minusDays(1);
 
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,()-> new Loan(
-                createMember(),
-                createBookCopy(),
-                borrowedAt,
-                dueDate,
-                clock
-        ));
+        IllegalArgumentException e = assertThrows(
+                IllegalArgumentException.class,
+                () -> createLoan(borrowedAt, dueDate)
+        );
 
         assertEquals("Due date must be after borrowed date.", e.getMessage());
 
@@ -93,16 +91,12 @@ public class LoanTest
     @Test
     void shouldRejectDueDateEqualToBorrowedDate()
     {
-        LocalDate borrowedAt = LocalDate.of(2026, 8, 24);
-        LocalDate dueDate = LocalDate.of(2026, 8,24 );
+        LocalDate today = LocalDate.now(clock);
 
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,()-> new Loan(
-                createMember(),
-                createBookCopy(),
-                borrowedAt,
-                dueDate,
-                clock
-        ));
+        IllegalArgumentException e = assertThrows(
+                IllegalArgumentException.class,
+                () -> createLoan(today, today)
+        );
 
         assertEquals("Due date must be after borrowed date.", e.getMessage());
     }
@@ -144,28 +138,14 @@ public class LoanTest
     }
 
     @Test
-    void shouldBeOverdueWhenDueDateHasPassed()
-    {
-        Loan loan = new Loan(
-                createMember(),
-                createBookCopy(),
-                LocalDate.of(2026,8,20),
-                LocalDate.of(2026,8,27),
-                clock
-        );
-
-        assertTrue(loan.isOverdue());
-    }
-
-    @Test
     void shouldNotBeOverdueOnDueDate()
     {
-        Loan loan = new Loan(
-                createMember(),
-                createBookCopy(),
-                LocalDate.of(2026,8,20),
-                LocalDate.of(2026,8,28),
-                clock
+        LocalDate today = LocalDate.now(clock);
+
+
+        Loan loan = createLoan(
+                today.minusDays(8),
+                today
         );
 
         assertFalse(loan.isOverdue());
@@ -186,15 +166,40 @@ public class LoanTest
     @Test
     void shouldNotBeOverdueWhenLoanHasBeenReturned()
     {
-        Loan loan = new Loan(
-                createMember(),
-                createBookCopy(),
-                LocalDate.of(2026,8,10),
-                LocalDate.of(2026,8,20),
-                clock
+        LocalDate today = LocalDate.now(clock);
+
+        Loan loan = createLoan(
+                today.minusDays(18),
+                today.minusDays(8)
         );
 
         loan.returnLoan();
+
+        assertFalse(loan.isOverdue());
+    }
+
+    @Test
+    void shouldBeOverdueWhenActiveLoanIsPastDueDate()
+    {
+        LocalDate today = LocalDate.now(clock);
+
+        Loan loan = createLoan(
+                today.minusDays(15),
+                today.minusDays(1)
+        );
+
+        assertTrue(loan.isOverdue());
+    }
+
+    @Test
+    void shouldNotBeOverdueWhenDueDateIsInTheFuture()
+    {
+        LocalDate today = LocalDate.now(clock);
+
+        Loan loan = createLoan(
+                today.minusDays(7),
+                today.plusDays(7)
+        );
 
         assertFalse(loan.isOverdue());
     }
@@ -223,11 +228,19 @@ public class LoanTest
 
     private Loan createLoan()
     {
+        return createLoan(
+                LocalDate.of(2026,8,24),
+                LocalDate.of(2026,9,7)
+        );
+    }
+
+    private Loan createLoan(LocalDate borrowedAt, LocalDate dueDate)
+    {
         return new Loan(
                 createMember(),
                 createBookCopy(),
-                LocalDate.of(2026, 8, 24),
-                LocalDate.of(2026, 9, 7),
+                borrowedAt,
+                dueDate,
                 clock
         );
     }

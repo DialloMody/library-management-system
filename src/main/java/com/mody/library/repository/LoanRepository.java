@@ -23,4 +23,7 @@ public interface LoanRepository
     Optional<Loan> findActiveByBookCopyId(UUID bookCopyId);
 
     List<Loan> findByStatus(LoanStatus status);
+
+    List<Loan> findOverdueLoans(LocalDate referenceDate);
+
 }

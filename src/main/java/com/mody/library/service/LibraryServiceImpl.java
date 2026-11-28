@@ -328,4 +328,10 @@ public class LibraryServiceImpl implements LibraryService
         return loanRepository.findByDueDate(dueDate);
     }
 
+    @Override
+    public List<Loan> findOverdueLoans()
+    {
+        return loanRepository.findOverdueLoans(LocalDate.now(clock));
+    }
+
 }

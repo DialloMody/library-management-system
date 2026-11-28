@@ -9,6 +9,7 @@ import com.mody.library.model.Book;
 import com.mody.library.model.BookCopy;
 import com.mody.library.model.Loan;
 import com.mody.library.model.Member;
+import com.mody.library.persistence.repository.LoanJpaRepository;
 import com.mody.library.service.LibraryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -498,5 +499,97 @@ public class LoanControllerTest
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(libraryService);
+    }
+
+    @Test
+    void shouldFindOverdueLoans() throws Exception
+    {
+        LocalDate today = LocalDate.now(Clock.systemUTC());
+
+        Loan overdueLoan = createLoan(
+                today.minusDays(15),
+                today.minusDays(1)
+        );
+
+        when(libraryService.findOverdueLoans())
+                .thenReturn(List.of(overdueLoan));
+
+        mockMvc.perform(get("/api/loans/overdue"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id")
+                        .value(overdueLoan.getId().toString()))
+                .andExpect(jsonPath("$[0].dueDate")
+                        .value(overdueLoan.getDueDate().toString()))
+                .andExpect(jsonPath("$[0].status").value("ACTIVE"));
+
+        verify(libraryService).findOverdueLoans();
+    }
+
+    @Test
+    void shouldFindMultipleOverdueLoans() throws Exception
+    {
+        LocalDate today = LocalDate.now(Clock.systemUTC());
+
+        Loan firstLoan = createLoan(
+                today.minusDays(15),
+                today.minusDays(1)
+        );
+
+        Loan secondLoan = createLoan(
+                today.minusDays(20),
+                today.minusDays(6)
+        );
+
+        when(libraryService.findOverdueLoans()).thenReturn(List.of(firstLoan, secondLoan));
+
+        mockMvc.perform(get("/api/loans/overdue"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(firstLoan.getId().toString()))
+                .andExpect(jsonPath("$[1].id").value(secondLoan.getId().toString()))
+                .andExpect(jsonPath("$[0].status").value("ACTIVE"))
+                .andExpect(jsonPath("$[1].status").value("ACTIVE"));
+
+        verify(libraryService).findOverdueLoans();
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoOverdueLoansExist() throws Exception
+    {
+        when(libraryService.findOverdueLoans()).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/loans/overdue"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        verify(libraryService).findOverdueLoans();
+    }
+
+    private Loan createLoan(LocalDate borrowedAt, LocalDate dueDate)
+    {
+        Member member = new Member(
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        return new Loan(
+                member,
+                new BookCopy(book),
+                borrowedAt,
+                dueDate,
+                Clock.systemUTC()
+        );
     }
 }

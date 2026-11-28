@@ -80,4 +80,15 @@ public class JpaLoanRepositoryAdapter implements LoanRepository
                 .map(loanMapper::toDomain)
                 .toList();
     }
+
+    @Override
+    public List<Loan> findOverdueLoans(LocalDate referenceDate)
+    {
+        Objects.requireNonNull(referenceDate, "Reference date cannot be null.");
+
+        return loanJpaRepository.findByStatusAndDueDateBefore(LoanStatus.ACTIVE, referenceDate)
+                .stream()
+                .map(loanMapper::toDomain)
+                .toList();
+    }
 }

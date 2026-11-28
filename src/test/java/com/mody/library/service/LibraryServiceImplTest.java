@@ -1581,4 +1581,119 @@ public class LibraryServiceImplTest
 
         assertEquals("Due date cannot be null.", exception.getMessage());
     }
+
+    @Test
+    void shouldFindOverdueLoans()
+    {
+        LocalDate today = LocalDate.now(clock);
+
+        Loan overdueLoan = createLoan(
+                today.minusDays(15),
+                today.minusDays(1)
+        );
+
+        Loan nonOverdueLoan = createLoan(
+                today.minusDays(7),
+                today.plusDays(7)
+        );
+
+        loanRepository.save(overdueLoan);
+        loanRepository.save(nonOverdueLoan);
+
+        List<Loan> result = libraryService.findOverdueLoans();
+
+        assertEquals(List.of(overdueLoan), result);
+    }
+
+    @Test
+    void shouldFindMultipleOverdueLoans()
+    {
+        LocalDate today = LocalDate.now(clock);
+
+        Loan firstLoan = createLoan(
+                today.minusDays(15),
+                today.minusDays(1)
+        );
+
+        Loan secondLoan = createLoan(
+                today.minusDays(20),
+                today.minusDays(5)
+        );
+
+        loanRepository.save(firstLoan);
+        loanRepository.save(secondLoan);
+
+        List<Loan> result = libraryService.findOverdueLoans();
+
+        assertEquals(2, result.size());
+        assertTrue(result.containsAll(List.of(firstLoan, secondLoan)));
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoLoansAreOverdue()
+    {
+        LocalDate today = LocalDate.now(clock);
+
+        Loan nonOverdueLoan = createLoan(
+                today.minusDays(7),
+                today.plusDays(7)
+        );
+
+        loanRepository.save(nonOverdueLoan);
+
+        List<Loan> result = libraryService.findOverdueLoans();
+
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void shouldUseInjectedClockWhenFindingOverdueLoans()
+    {
+        LocalDate today = LocalDate.now(clock);
+
+        Loan loanDueToday = createLoan(
+                today.minusDays(14),
+                today
+        );
+
+        Loan overdueLoan = createLoan(
+                today.minusDays(15),
+                today.minusDays(1)
+        );
+
+        loanRepository.save(loanDueToday);
+        loanRepository.save(overdueLoan);
+
+        List<Loan> result = libraryService.findOverdueLoans();
+
+        assertEquals(1, result.size());
+        assertEquals(List.of(overdueLoan), result);
+    }
+
+    private Loan createLoan(LocalDate borrowedAt, LocalDate dueDate)
+    {
+        Member member = new Member(
+                "John Smith",
+                "john@example.com",
+                MemberType.STANDARD
+        );
+
+        Book book = new Book(
+                "9780134685991",
+                "Effective Java",
+                "Joshua Bloch",
+                2018
+        );
+
+        BookCopy bookCopy = new BookCopy(book);
+
+        return new Loan(
+                member,
+                bookCopy,
+                borrowedAt,
+                dueDate,
+                clock
+        );
+    }
 }

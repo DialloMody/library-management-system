@@ -58,4 +58,6 @@ public interface LibraryService
     List<Loan> findLoansByMemberId(UUID memberId);
 
     List<Loan> findLoansByDueDate(LocalDate dueDate);
+
+    List<Loan> findOverdueLoans();
 }

@@ -98,6 +98,17 @@ public class LoanController
                 .body(toResponse(loan));
     }
 
+    @GetMapping("/overdue")
+    public ResponseEntity<List<LoanResponse>> findOverdueLoans()
+    {
+        List<LoanResponse> responses = libraryService.findOverdueLoans()
+                .stream()
+                .map(this::toResponse)
+                .toList();
+
+        return ResponseEntity.ok(responses);
+    }
+
     @PostMapping("/{loanId}/return")
     public ResponseEntity<LoanResponse> returnBook(@PathVariable("loanId") UUID loanId)
     {

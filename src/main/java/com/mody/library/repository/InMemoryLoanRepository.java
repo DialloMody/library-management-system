@@ -71,4 +71,18 @@ public class InMemoryLoanRepository  implements LoanRepository
                 .filter(loan -> loan.getStatus() == status)
                 .toList();
     }
+
+    @Override
+    public List<Loan> findOverdueLoans(LocalDate referenceDate)
+    {
+        Objects.requireNonNull(referenceDate, "Reference date cannot be null.");
+
+        return loans.values()
+                .stream()
+                .filter(loan -> loan.getStatus() == LoanStatus.ACTIVE)
+                .filter(loan -> loan.getDueDate().isBefore(referenceDate))
+                .toList();
+    }
+
+
 }

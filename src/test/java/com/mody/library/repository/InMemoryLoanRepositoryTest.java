@@ -238,6 +238,148 @@ public class InMemoryLoanRepositoryTest
         assertEquals("Loan status cannot be null.", exception.getMessage());
     }
 
+    @Test
+    void shouldFindOverdueLoans()
+    {
+        LocalDate today = LocalDate.now(clock);
+
+        Loan overdueLoan = createLoan(
+                today.minusDays(15),
+                today.minusDays(1)
+        );
+
+        Loan nonOverdueLoan = createLoan(
+                today.minusDays(7),
+                today.plusDays(7)
+        );
+
+        loanRepository.save(overdueLoan);
+        loanRepository.save(nonOverdueLoan);
+
+        List<Loan> result = loanRepository.findOverdueLoans(today);
+
+        assertEquals(List.of(overdueLoan), result);
+    }
+
+    @Test
+    void shouldExcludeReturnedLoansWhenFindingOverdueLoans()
+    {
+        LocalDate today = LocalDate.now(clock);
+
+        Loan overdueLoan = createLoan(
+                today.minusDays(15),
+                today.minusDays(1)
+        );
+
+        Loan returnedLoan = createLoan(
+                today.minusDays(15),
+                today.minusDays(1)
+        );
+
+        returnedLoan.returnLoan();
+
+        loanRepository.save(overdueLoan);
+        loanRepository.save(returnedLoan);
+
+        List<Loan> result = loanRepository.findOverdueLoans(today);
+
+        assertEquals(List.of(overdueLoan), result);
+    }
+
+    @Test
+    void shouldExcludeLoansDueOnReferenceDate()
+    {
+        LocalDate today = LocalDate.now(clock);
+
+        Loan overdueLoan = createLoan(
+                today.minusDays(15),
+                today.minusDays(1)
+        );
+
+        Loan loanDueToday = createLoan(
+                today.minusDays(14),
+                today
+        );
+
+        loanRepository.save(overdueLoan);
+        loanRepository.save(loanDueToday);
+
+        List<Loan> result = loanRepository.findOverdueLoans(today);
+
+        assertEquals(List.of(overdueLoan), result);
+    }
+
+    @Test
+    void shouldFindMultipleOverdueLoans()
+    {
+        LocalDate today = LocalDate.now(clock);
+
+        Loan overdueLoan1 = createLoan(
+                today.minusDays(15),
+                today.minusDays(1)
+        );
+
+        Loan overdueLoan2 = createLoan(
+                today.minusDays(20),
+                today.minusDays(5)
+        );
+
+        loanRepository.save(overdueLoan1);
+        loanRepository.save(overdueLoan2);
+
+        List<Loan> result = loanRepository.findOverdueLoans(today);
+
+        assertEquals(2, result.size());
+        assertTrue(result.containsAll(List.of(overdueLoan1, overdueLoan2)));
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoLoansAreOverdue()
+    {
+        LocalDate today = LocalDate.now(clock);
+
+        Loan nonOverdueLoan = createLoan(
+                today.minusDays(7),
+                today.plusDays(7)
+        );
+
+        loanRepository.save(nonOverdueLoan);
+
+        List<Loan> result = loanRepository.findOverdueLoans(today);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void shouldRejectNullReferenceDateWhenFindingOverdueLoans()
+    {
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> loanRepository.findOverdueLoans(null)
+        );
+
+        assertEquals("Reference date cannot be null.", exception.getMessage());
+    }
+
+    @Test
+    void shouldUseProvidedReferenceDateWhenFindingOverdueLoans()
+    {
+        LocalDate today = LocalDate.now(clock);
+        LocalDate referenceDate = today.plusDays(10);
+
+        Loan loan = createLoan(
+                today.minusDays(7),
+                today.plusDays(7)
+        );
+
+        loanRepository.save(loan);
+
+        List<Loan> result = loanRepository.findOverdueLoans(referenceDate);
+
+        assertFalse(loan.isOverdue());
+        assertEquals(List.of(loan), result);
+    }
+
 
     private Book createBook()
     {

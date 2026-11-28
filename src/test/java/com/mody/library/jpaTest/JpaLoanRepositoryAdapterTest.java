@@ -28,6 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.cglib.core.Local;
 import org.springframework.test.annotation.DirtiesContext;
 
 import java.time.Clock;
@@ -38,8 +39,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
@@ -134,60 +134,6 @@ public class JpaLoanRepositoryAdapterTest
     @Test
     void shouldSaveAndFindAllLoans()
     {
-//        Book book = new Book(
-//                "9780134685991",
-//                "Effective Java",
-//                "Joshua Bloch",
-//                2018
-//        );
-//        bookRepository.save(book);
-//
-//        BookCopy bookCopy1 = new BookCopy(book);
-//        BookCopy bookCopy2 = new BookCopy(book);
-//        bookCopyRepository.save(bookCopy1);
-//        bookCopyRepository.save(bookCopy2);
-//
-//        Member member1 = Member.reconstitute(
-//                UUID.randomUUID(),
-//                "John Smith",
-//                "john@example.com",
-//                MemberType.STANDARD
-//        );
-//
-//        Member member2 = Member.reconstitute(
-//                UUID.randomUUID(),
-//                "Jane Smith",
-//                "jane@example.com",
-//                MemberType.STANDARD
-//        );
-//
-//        memberRepository.save(member1);
-//        memberRepository.save(member2);
-//
-//        LocalDate borrowedAt = LocalDate.of(2026,8,15);
-//        LocalDate duedateAt = LocalDate.of(2026,8,30);
-//
-//        Loan loan1 = new Loan(
-//                member1, bookCopy1, borrowedAt, duedateAt, clock
-//        );
-//
-//        LocalDate borrowedAt1 = LocalDate.of(2026,8,14);
-//        LocalDate duedateAt1 = LocalDate.of(2026,8,29);
-//
-//        Loan loan2 = new Loan(
-//                member2, bookCopy2, borrowedAt1, duedateAt1, clock
-//        );
-//
-//        loanRepository.save(loan1);
-//        loanRepository.save(loan2);
-//
-//        List<Loan> loans = loanRepository.findAll();
-//
-//        assertEquals(2, loans.size());
-//
-//        assertTrue(loans.contains(loan1));
-//        assertTrue(loans.contains(loan2));
-
         Loan loan1 = createLoan();
 
         BookCopy bookCopy2 = new BookCopy(
@@ -290,50 +236,6 @@ public class JpaLoanRepositoryAdapterTest
     @Test
     void shouldFindReturnedLoansByStatus()
     {
-//        Book book = new Book(
-//                "9780134685991",
-//                "Effective Java",
-//                "Joshua Bloch",
-//                2018
-//        );
-//        bookRepository.save(book);
-//
-//        BookCopy bookCopy1 = new BookCopy(book);
-//        BookCopy bookCopy2 = new BookCopy(book);
-//
-//        bookCopyRepository.save(bookCopy1);
-//        bookCopyRepository.save(bookCopy2);
-//
-//        Member member = new Member(
-//                "John Smith",
-//                "john@example.com",
-//                MemberType.STANDARD
-//        );
-//        memberRepository.save(member);
-//
-//        LocalDate borrowedAt = LocalDate.now(clock);
-//        LocalDate dueDate = borrowedAt.plusDays(14);
-//
-//        Loan activeLoan = new Loan(
-//                member, bookCopy1, borrowedAt, dueDate, clock
-//        );
-//
-//        Loan returnedLoan = new Loan(
-//                member, bookCopy2, borrowedAt, dueDate, clock
-//        );
-//
-//        returnedLoan.returnLoan();
-//
-//        loanRepository.save(activeLoan);
-//        loanRepository.save(returnedLoan);
-//
-//        List<Loan> result =
-//                loanRepository.findByStatus(LoanStatus.RETURNED);
-//
-//        assertEquals(1, result.size());
-//        assertEquals(returnedLoan.getId(), result.getFirst().getId());
-//        assertEquals(LoanStatus.RETURNED, result.getFirst().getStatus());
-
         List<Loan> loans = createLoansWithDifferentStatuses();
         Loan returnedLoan = loans.get(1);
 
@@ -345,7 +247,90 @@ public class JpaLoanRepositoryAdapterTest
         assertEquals(LoanStatus.RETURNED, result.getFirst().getStatus());
     }
 
+    @Test
+    void shouldFindOverdueLoans()
+    {
+        LocalDate today = LocalDate.now(clock);
+
+        Loan overdueLoan = createLoan(
+                today.minusDays(15),
+                today.minusDays(1)
+        );
+
+        loanRepository.save(overdueLoan);
+
+        List<Loan> result = loanRepository.findOverdueLoans(today);
+
+        assertEquals(1, result.size());
+        assertEquals(overdueLoan.getId(), result.getFirst().getId());
+        assertEquals(LoanStatus.ACTIVE, result.getFirst().getStatus());
+        assertEquals(overdueLoan.getDueDate(), result.getFirst().getDueDate());
+    }
+
+    @Test
+    void shouldExcludeLoansWithFutureDueDates()
+    {
+        LocalDate today = LocalDate.now(clock);
+
+        Loan overdueLoan = createLoan(
+                today.minusDays(15),
+                today.minusDays(1)
+        );
+
+        Loan nonOverdueLoan = createAdditonalLoan(
+                overdueLoan,
+                today.minusDays(7),
+                today.plusDays(7)
+        );
+
+        loanRepository.save(overdueLoan);
+        loanRepository.save(nonOverdueLoan);
+
+        List<Loan> result = loanRepository.findOverdueLoans(today);
+
+        assertEquals(1, result.size());
+        assertEquals(overdueLoan.getId(), result.get(0).getId());
+    }
+
+    @Test
+    void shouldExcludeReturnedLoansWhenFindingOverdueLoans()
+    {
+        LocalDate today = LocalDate.now(clock);
+
+        Loan overdueLoan = createLoan(
+                today.minusDays(15),
+                today.minusDays(1)
+        );
+
+        Loan returnedLoan = createAdditonalLoan(
+                overdueLoan,
+                overdueLoan.getBorrowedAt(),
+                overdueLoan.getDueDate()
+        );
+
+        returnedLoan.returnLoan();
+
+        loanRepository.save(overdueLoan);
+        loanRepository.save(returnedLoan);
+
+        List<Loan> result = loanRepository.findOverdueLoans(today);
+
+        assertEquals(1, result.size());
+        assertEquals(overdueLoan.getId(), result.get(0).getId());
+        assertEquals(LoanStatus.ACTIVE, result.get(0).getStatus());
+    }
+
     private Loan createLoan()
+    {
+        LocalDate borrowedAt = LocalDate.now(clock);
+
+        return createLoan(
+                borrowedAt,
+                borrowedAt.plusDays(14)
+        );
+    }
+
+    private Loan createLoan(LocalDate borrowedAt, LocalDate dueDate)
     {
         Book book = new Book(
                 "9780134685991",
@@ -353,6 +338,7 @@ public class JpaLoanRepositoryAdapterTest
                 "Joshua Bloch",
                 2018
         );
+
         bookRepository.save(book);
 
         BookCopy bookCopy = new BookCopy(book);
@@ -363,15 +349,35 @@ public class JpaLoanRepositoryAdapterTest
                 "john@example.com",
                 MemberType.STANDARD
         );
-        memberRepository.save(member);
 
-        LocalDate borrowedAt = LocalDate.now(clock);
+        memberRepository.save(member);
 
         return new Loan(
                 member,
                 bookCopy,
                 borrowedAt,
-                borrowedAt.plusDays(14),
+                dueDate,
+                clock
+        );
+    }
+
+    private Loan createAdditonalLoan(
+            Loan existingLoan,
+            LocalDate borrowedAt,
+            LocalDate dueDate
+    )
+    {
+        BookCopy bookCopy = new BookCopy(
+                existingLoan.getBookCopy().getBook()
+        );
+
+        bookCopyRepository.save(bookCopy);
+
+        return new Loan(
+                existingLoan.getMember(),
+                bookCopy,
+                borrowedAt,
+                dueDate,
                 clock
         );
     }
@@ -380,16 +386,10 @@ public class JpaLoanRepositoryAdapterTest
     {
         Loan activeLoan = createLoan();
 
-        BookCopy secondCopy = new BookCopy(activeLoan.getBookCopy().getBook());
-
-        bookCopyRepository.save(secondCopy);
-
-        Loan returnedLoan = new Loan(
-                activeLoan.getMember(),
-                secondCopy,
+        Loan returnedLoan = createAdditonalLoan(
+                activeLoan,
                 activeLoan.getBorrowedAt(),
-                activeLoan.getDueDate(),
-                clock
+                activeLoan.getDueDate()
         );
 
         returnedLoan.returnLoan();
@@ -398,5 +398,104 @@ public class JpaLoanRepositoryAdapterTest
         loanRepository.save(returnedLoan);
 
         return List.of(activeLoan, returnedLoan);
+    }
+
+    @Test
+    void shouldExcludeLoansDueOnReferenceDate()
+    {
+        LocalDate today = LocalDate.now(clock);
+
+        Loan overdueLoan = createLoan(
+                today.minusDays(15),
+                today.minusDays(1)
+        );
+
+        Loan loanDueToday = createAdditonalLoan(
+                overdueLoan,
+                today.minusDays(14),
+                today
+        );
+
+        loanRepository.save(overdueLoan);
+        loanRepository.save(loanDueToday);
+
+        List<Loan> result = loanRepository.findOverdueLoans(today);
+
+        assertEquals(1, result.size());
+        assertEquals(overdueLoan.getId(), result.getFirst().getId());
+    }
+
+    @Test
+    void shouldFindMultipleOverdueLoans()
+    {
+        LocalDate today = LocalDate.now(clock);
+
+        Loan overdueLoan1 = createLoan(
+                today.minusDays(15),
+                today.minusDays(1)
+        );
+
+        Loan overdueLoan2 = createAdditonalLoan(
+                overdueLoan1,
+                today.minusDays(20),
+                today.minusDays(5)
+        );
+
+        loanRepository.save(overdueLoan1);
+        loanRepository.save(overdueLoan2);
+
+        List<Loan> result = loanRepository.findOverdueLoans(today);
+
+        assertEquals(2, result.size());
+        assertTrue(result.containsAll(List.of(overdueLoan1, overdueLoan2)));
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoLoansAreOverdue()
+    {
+        LocalDate today = LocalDate.now(clock);
+
+        Loan nonOverdueLoan = createLoan(
+                today.minusDays(7),
+                today.plusDays(7)
+        );
+
+        loanRepository.save(nonOverdueLoan);
+
+        List<Loan> result = loanRepository.findOverdueLoans(today);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void shouldRejectNullReferenceDateWhenFindingOverdueLoans()
+    {
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> loanRepository.findOverdueLoans(null)
+        );
+
+        assertEquals("Reference date cannot be null.", exception.getMessage());
+    }
+
+    @Test
+    void shouldUseProvidedReferenceDateWhenFindingOverdueLoans()
+    {
+        LocalDate today = LocalDate.now(clock);
+
+        LocalDate referenceDate = today.plusDays(10);
+
+        Loan loan = createLoan(
+                today.minusDays(7),
+                today.plusDays(7)
+        );
+
+        loanRepository.save(loan);
+
+        List<Loan> result = loanRepository.findOverdueLoans(referenceDate);
+
+        assertFalse(loan.isOverdue());
+        assertEquals(1, result.size());
+        assertEquals(loan.getId(), result.getFirst().getId());
     }
 }
