@@ -30,6 +30,18 @@ public class InMemoryMemberRepository implements MemberRepository
     }
 
     @Override
+    public boolean existsByEmail(String email)
+    {
+        Objects.requireNonNull(email, "Email cannot be null.");
+
+        if (email.isBlank()){ throw new IllegalArgumentException("Email cannot be blank."); }
+
+        return members.values()
+                .stream()
+                .anyMatch(member -> member.getEmail().equalsIgnoreCase(email));
+    }
+
+    @Override
     public void delete(UUID id)
     {
         Objects.requireNonNull(id, "Member ID cannot be null.");

@@ -6,7 +6,14 @@ import jakarta.persistence.*;
 import java.util.UUID;
 
 @Entity
-@Table(name = "members")
+@Table(
+        name = "members",
+uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_members_email",
+                        columnNames = "email"
+                )
+})
 public class MemberEntity
 {
     @Id
@@ -14,6 +21,7 @@ public class MemberEntity
 
     private String name;
 
+    @Column(nullable = false)
     private String email;
 
     @Enumerated(EnumType.STRING)

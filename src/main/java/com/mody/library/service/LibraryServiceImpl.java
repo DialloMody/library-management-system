@@ -2,6 +2,7 @@ package com.mody.library.service;
 
 import com.mody.library.enums.BookCopyStatus;
 import com.mody.library.enums.LoanStatus;
+import com.mody.library.enums.MemberType;
 import com.mody.library.enums.ReservationStatus;
 import com.mody.library.exception.*;
 import com.mody.library.model.*;
@@ -332,6 +333,21 @@ public class LibraryServiceImpl implements LibraryService
     public List<Loan> findOverdueLoans()
     {
         return loanRepository.findOverdueLoans(LocalDate.now(clock));
+    }
+
+    @Override
+    public Member registerMember(String name, String email, MemberType type)
+    {
+        Member member = new Member(name, email, type);
+
+        if (memberRepository.existsByEmail(member.getEmail()))
+        {
+            throw new DuplicateMemberEmailException("Email is already registered.");
+        }
+
+        memberRepository.save(member);
+
+        return member;
     }
 
 }

@@ -2,6 +2,7 @@ package com.mody.library.repository;
 
 import com.mody.library.enums.MemberType;
 import com.mody.library.model.Member;
+import jakarta.validation.constraints.Null;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -121,6 +122,61 @@ public class InMemoryMemberRepositoryTest
         List<Member> members = repository.findAll();
 
         assertThrows(UnsupportedOperationException.class, members::clear);
+    }
+
+    @Test
+    void shouldReturnTrueWhenEmailExists()
+    {
+        Member member = createMember();
+        repository.save(member);
+
+        boolean exists = repository.existsByEmail(member.getEmail());
+
+        assertTrue(exists);
+    }
+
+    @Test
+    void shouldReturnFalseWhenEmailDoesNotExists()
+    {
+        Member member = createMember();
+        repository.save(member);
+
+        boolean exists = repository.existsByEmail("unknown@example.com");
+
+        assertFalse(exists);
+    }
+
+    @Test
+    void shouldReturnTrueWhenEmailExistsIgnoringCase()
+    {
+        Member member = createMember();
+        repository.save(member);
+
+        boolean exists = repository.existsByEmail("JOHN@EXAMPLE.COM");
+
+        assertTrue(exists);
+    }
+
+    @Test
+    void shouldRejectNullEmailWhenCheckingExistence()
+    {
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> repository.existsByEmail(null)
+        );
+
+        assertEquals("Email cannot be null.", exception.getMessage());
+    }
+
+    @Test
+    void shouldRejectBlankEmailWhenCheckingExistence()
+    {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> repository.existsByEmail("  ")
+        );
+
+        assertEquals("Email cannot be blank.", exception.getMessage());
     }
 
     private Member createMember()

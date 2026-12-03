@@ -1671,6 +1671,116 @@ public class LibraryServiceImplTest
         assertEquals(List.of(overdueLoan), result);
     }
 
+    @Test
+    void shouldRegisterMember()
+    {
+        String name = "John Smith";
+        String email = "john@example.com";
+        MemberType type = MemberType.STANDARD;
+
+        Member member = libraryService.registerMember(
+                name,
+                email,
+                type
+        );
+
+        assertNotNull(member);
+        assertNotNull(member.getId());
+        assertEquals(name, member.getName());
+        assertEquals(email, member.getEmail());
+        assertEquals(type, member.getType());
+
+        assertTrue(memberRepository.findById(member.getId()).isPresent());
+    }
+
+    @Test
+    void shouldRejectMemberRegistrationWithNullName()
+    {
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> libraryService.registerMember(null,
+                        "john@example.com",
+                        MemberType.STANDARD)
+        );
+
+        assertEquals("Name cannot be null.", exception.getMessage());
+    }
+
+    @Test
+    void shouldRejectMemberRegistrationWithBlankName()
+    {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> libraryService.registerMember(
+                        "   ",
+                        "john@example.com",
+                        MemberType.STANDARD
+                )
+        );
+
+        assertEquals("Name cannot be blank.", exception.getMessage());
+    }
+
+    @Test
+    void shouldRejectMemberRegistrationWithNullEmail()
+    {
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> libraryService.registerMember(
+                        "John Smith",
+                        null,
+                        MemberType.STANDARD
+                )
+        );
+
+        assertEquals("Email cannot be null.", exception.getMessage());
+    }
+
+    @Test
+    void shouldRejectMemberRegistrationWithBlankEmail()
+    {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> libraryService.registerMember(
+                        "John Smith",
+                        "   ",
+                        MemberType.STANDARD
+                )
+        );
+
+        assertEquals("Email cannot be blank.", exception.getMessage());
+    }
+
+    @Test
+    void shouldRejectMemberRegistrationWithNullMemberType()
+    {
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> libraryService.registerMember(
+                        "John Smith",
+                        "john@example.com",
+                        null
+                )
+        );
+
+        assertEquals("Member type cannot be null.", exception.getMessage());
+    }
+
+    @Test
+    void shouldRejectMemberRegistrationWithInvalidEmailFormat()
+    {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> libraryService.registerMember(
+                        "John Smith",
+                        "invalid-email",
+                        MemberType.STANDARD
+                )
+        );
+
+        assertEquals("Email format is invalid.", exception.getMessage());
+    }
+
     private Loan createLoan(LocalDate borrowedAt, LocalDate dueDate)
     {
         Member member = new Member(

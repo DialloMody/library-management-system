@@ -2,11 +2,16 @@ package com.mody.library.model;
 
 import com.mody.library.enums.MemberType;
 
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 public class Member
 {
+    private static final Pattern EMAIL_PATTERN =
+            Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+
     private final UUID id;
     private final String name;
     private final String email;
@@ -14,25 +19,7 @@ public class Member
 
     public Member( String name, String email, MemberType type)
     {
-        Objects.requireNonNull(name, "Name cannot be null.");
-        Objects.requireNonNull(email, "Email cannot be null.");
-        Objects.requireNonNull(type, "Member type cannot be null.");
-
-
-        if (name.isBlank())
-        {
-            throw new IllegalArgumentException("Name cannot be blank.");
-        }
-
-        if (email.isBlank())
-        {
-            throw new IllegalArgumentException("Email cannot be blank.");
-        }
-
-        this.id = UUID.randomUUID();
-        this.name = name;
-        this.email = email;
-        this.type = type;
+        this(UUID.randomUUID(), name, email, type);
     }
 
 
@@ -44,7 +31,6 @@ public class Member
     {
         Objects.requireNonNull(id, "Member id cannot be null.");
         Objects.requireNonNull(name, "Name cannot be null.");
-        Objects.requireNonNull(email, "Email cannot be null.");
         Objects.requireNonNull(type, "Member type cannot be null.");
 
         if (name.isBlank())
@@ -52,14 +38,11 @@ public class Member
             throw new IllegalArgumentException("Name cannot be blank.");
         }
 
-        if (email.isBlank())
-        {
-            throw new IllegalArgumentException("Email cannot be blank.");
-        }
+        validateEmail(email);
 
         this.id = id;
         this.name = name;
-        this.email = email;
+        this.email = email.toLowerCase(Locale.ROOT);
         this.type = type;
     }
 
@@ -103,5 +86,20 @@ public class Member
     public int hashCode()
     {
         return Objects.hashCode(id);
+    }
+
+    private static void validateEmail(String email)
+    {
+        Objects.requireNonNull(email, "Email cannot be null.");
+
+        if (email.isBlank())
+        {
+            throw new IllegalArgumentException("Email cannot be blank.");
+        }
+
+        if (!EMAIL_PATTERN.matcher(email).matches())
+        {
+            throw new IllegalArgumentException("Email format is invalid.");
+        }
     }
 }

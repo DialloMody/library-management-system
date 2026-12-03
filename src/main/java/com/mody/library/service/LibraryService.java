@@ -2,11 +2,9 @@ package com.mody.library.service;
 
 import com.mody.library.controller.dto.BookResponse;
 import com.mody.library.enums.LoanStatus;
+import com.mody.library.enums.MemberType;
 import com.mody.library.enums.ReservationStatus;
-import com.mody.library.model.Book;
-import com.mody.library.model.BookCopy;
-import com.mody.library.model.Loan;
-import com.mody.library.model.Reservation;
+import com.mody.library.model.*;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -60,4 +58,6 @@ public interface LibraryService
     List<Loan> findLoansByDueDate(LocalDate dueDate);
 
     List<Loan> findOverdueLoans();
+
+    Member registerMember(String name, String email, MemberType type);
 }

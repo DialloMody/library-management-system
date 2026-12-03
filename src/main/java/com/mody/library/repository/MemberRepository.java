@@ -14,5 +14,7 @@ public interface MemberRepository
 
     List<Member> findAll();
 
+    boolean existsByEmail(String email);
+
     void delete(UUID id);
 }
